@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urmp:skills/azure-devops/identity.group",
+  "version": "0.1.0",
+  "$defs": {
+    "Group": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "entity": {
+          "const": "group",
+          "default": "group",
+          "title": "Entity",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "origin": {
+          "enum": [
+            "platform",
+            "directory"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "well_known": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WellKnownGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "name",
+        "origin"
+      ],
+      "title": "Group",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "WellKnownGroup": {
+      "enum": [
+        "collection_administrators",
+        "collection_build_administrators",
+        "collection_valid_users",
+        "project_administrators",
+        "build_administrators",
+        "contributors",
+        "readers",
+        "project_valid_users"
+      ],
+      "title": "WellKnownGroup",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "records"
+  ],
+  "title": "SkillOutput[Group]",
+  "type": "object"
+}

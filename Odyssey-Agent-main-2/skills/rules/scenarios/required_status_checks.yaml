@@ -1,0 +1,27 @@
+# Doc 10, 11.3 (ADR-065): a pull request whose required checks never reported cannot merge;
+# without the rule (an open branch) it can.
+id: scenario:required_status_checks
+version: 1
+title: A pull request without its required checks cannot merge; one into an open branch can
+applies_to: { github_feature: required_status_checks }
+setup:
+  - create_repo: {}
+  - create_branch: { branch: urmp-sandbox-open, start: $.sandbox.branch }
+  - create_branch: { branch: urmp-sandbox-change, start: $.sandbox.branch }
+  - put_file: { branch: urmp-sandbox-change, path: urmp-sandbox/change.txt, size_bytes: 16 }
+  - apply_rule: {}
+cases:
+  - name: merge_without_checks_is_blocked
+    proves: A pull request into the protected branch whose required checks did not pass cannot merge.
+    steps:
+      - open_pr: { head: urmp-sandbox-change, base: $.sandbox.branch, title: urmp sandbox change }
+      - merge_pr: { head: urmp-sandbox-change, base: $.sandbox.branch }
+        expect: { outcome: blocked }
+  - name: merge_into_open_branch_is_allowed
+    proves: The same change merges into a branch the rule does not cover.
+    steps:
+      - open_pr: { head: urmp-sandbox-change, base: urmp-sandbox-open, title: urmp sandbox change }
+      - merge_pr: { head: urmp-sandbox-change, base: urmp-sandbox-open }
+        expect: { outcome: merged }
+teardown:
+  - delete_repo: {}

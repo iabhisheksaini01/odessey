@@ -1,0 +1,65 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3). Arguments name what
+# was recorded; the expected output is reviewed against the recording, not trusted blindly.
+- tool: ado.git.list_repos
+  args: { project: Payments }
+  responses: [list_repos.json]
+  output: list_repos.output.json
+
+- tool: ado.git.get_repository
+  args: { project: Payments, repository: payments-api }
+  responses: [get_repository.json]
+  output: get_repository.output.json
+
+# ADO answers 404 for a disabled repository; the tool falls back to the listing.
+- tool: ado.git.get_repository
+  args: { project: Payments, repository: legacy-billing }
+  responses: [get_repository.disabled.json, list_repos.json]
+  output: get_repository.disabled.output.json
+
+- tool: ado.git.get_repository
+  args: { project: Payments, repository: no-such-repo }
+  responses: [get_repository.missing.json, list_repos.json]
+  error: NOT_FOUND
+
+- tool: ado.wiki.list_wikis
+  args: { project: Payments }
+  responses: [list_wikis.json]
+  output: list_wikis.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Checkout }
+  responses: [list_repos.checkout.json]
+  output: list_repos.checkout.output.json
+
+- tool: ado.wiki.list_wikis
+  args: { project: Checkout }
+  responses: [list_wikis.checkout.json]
+  output: list_wikis.checkout.output.json
+
+# A project with no wiki of either kind.
+- tool: ado.git.list_repos
+  args: { project: Platform }
+  responses: [list_repos.platform.json]
+  output: list_repos.platform.output.json
+
+- tool: ado.wiki.list_wikis
+  args: { project: Platform }
+  responses: [list_wikis.platform.json]
+  output: list_wikis.platform.output.json
+
+# Each readable repository's root .gitattributes on its default branch (ADR-070); a disabled
+# repository is not read. A repository without the file answers 404.
+- tool: ado.git.list_lfs_usage
+  args: { project: Payments }
+  responses: [list_repos.json, lfs.payments-api.json, lfs.payments-worker.json, lfs.payments-wiki.json]
+  output: list_lfs_usage.output.json
+
+- tool: ado.git.list_lfs_usage
+  args: { project: Checkout }
+  responses: [list_repos.checkout.json, lfs.checkout-wiki.json, lfs.cart-service.json, lfs.checkout-web.json]
+  output: list_lfs_usage.checkout.output.json
+
+- tool: ado.git.list_lfs_usage
+  args: { project: Platform }
+  responses: [list_repos.platform.json, lfs.infra-terraform.json, lfs.common-lib.json, lfs.pipeline-templates.json]
+  output: list_lfs_usage.platform.output.json

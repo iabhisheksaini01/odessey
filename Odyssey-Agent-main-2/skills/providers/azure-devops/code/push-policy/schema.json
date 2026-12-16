@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urmp:skills/azure-devops/code.push-policy",
+  "version": "0.1.0",
+  "$defs": {
+    "Enforcement": {
+      "enum": [
+        "blocking",
+        "advisory",
+        "disabled"
+      ],
+      "title": "Enforcement",
+      "type": "string"
+    },
+    "Lowering": {
+      "enum": [
+        "native",
+        "emulated",
+        "kept",
+        "gap"
+      ],
+      "title": "Lowering",
+      "type": "string"
+    },
+    "PushPolicyIR": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "entity": {
+          "const": "push_policy",
+          "default": "push_policy",
+          "title": "Entity",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "enforcement": {
+          "$ref": "#/$defs/Enforcement"
+        },
+        "lowering": {
+          "$ref": "#/$defs/Lowering"
+        },
+        "max_file_size_bytes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max File Size Bytes"
+        },
+        "max_path_length": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Path Length"
+        },
+        "block_reserved_names": {
+          "default": false,
+          "title": "Block Reserved Names",
+          "type": "boolean"
+        },
+        "enforce_case": {
+          "default": false,
+          "title": "Enforce Case",
+          "type": "boolean"
+        },
+        "author_email_patterns": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Author Email Patterns",
+          "type": "array"
+        },
+        "blocked_paths": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Blocked Paths",
+          "type": "array"
+        },
+        "block_secrets": {
+          "default": false,
+          "title": "Block Secrets",
+          "type": "boolean"
+        },
+        "max_file_size_uncompressed": {
+          "default": false,
+          "title": "Max File Size Uncompressed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "scope",
+        "enforcement",
+        "lowering"
+      ],
+      "title": "PushPolicyIR",
+      "type": "object"
+    },
+    "ResourceKind": {
+      "enum": [
+        "org",
+        "project",
+        "repository",
+        "branch"
+      ],
+      "title": "ResourceKind",
+      "type": "string"
+    },
+    "ResourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "pattern": "^refs/(heads|tags)/\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ResourceRef",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/PushPolicyIR"
+      },
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "records"
+  ],
+  "title": "SkillOutput[PushPolicyIR]",
+  "type": "object"
+}

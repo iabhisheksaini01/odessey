@@ -1,0 +1,38 @@
+# One item of ado.wiki.list_wikis -> canonical wiki (skill azure-devops/knowledge.wiki). A
+# project wiki keeps its pages in a hidden repository and moves at L8 (ADR-077); a code wiki is a
+# folder of an ordinary repository and moves with it. A wiki type ADO adds later has no rule and
+# goes to the mapping queue.
+#
+# call: the list call's arguments ({project}).
+from: ado.wiki.list_wikis
+to: canonical
+signature: ado.wiki:$.type
+rules:
+  - id: wiki#project
+    match: { $.type: projectWiki }
+    emit:
+      entity: wiki
+      project: $.call.project
+      name: $.name
+      kind: project
+      repository_id: $.repository_id
+    lowering: native
+    tests:
+      - input: { type: projectWiki, name: wiki-a, repository_id: r-1, call: { project: project-a } }
+        emit: { entity: wiki, project: project-a, name: wiki-a, kind: project, repository_id: r-1 }
+      - input: { type: codeWiki }
+        matches: false
+
+  - id: wiki#code
+    match: { $.type: codeWiki }
+    emit:
+      entity: wiki
+      project: $.call.project
+      name: $.name
+      kind: code
+      repository_id: $.repository_id
+      mapped_path: $.mapped_path
+    lowering: native
+    tests:
+      - input: { type: codeWiki, name: docs-a, repository_id: r-2, mapped_path: /docs, call: { project: project-a } }
+        emit: { entity: wiki, project: project-a, name: docs-a, kind: code, repository_id: r-2, mapped_path: /docs }

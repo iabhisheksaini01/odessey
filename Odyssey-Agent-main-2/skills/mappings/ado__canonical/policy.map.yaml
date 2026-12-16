@@ -1,0 +1,315 @@
+# One item of ado.policy.list_configurations -> canonical policy, once per entry of its
+# settings.scope (skill azure-devops/code.repo-policy). Rules key on ADO's built-in policy type
+# ids, which are the same in every organization, and on ADO's setting names; never on an org,
+# project or repo name. Push policies are push-policy.map.yaml's. A type no rule ends on (an
+# extension's, or one ADO adds later) is recorded with an unmapped rule, and the Mapping Agent
+# proposes one (ADR-047).
+#
+# Tables: repositories (ado.git.list_repos items by id), wikis_by_repository (ado.wiki.list_wikis
+# items by repository id), identities (principal references by ADO identity id), pipelines
+# (ado.pipelines.list_resources items by build definition id).
+# call: the list call's arguments ({project}).
+from: ado.policy.list_configurations
+to: canonical
+each: { path: $.settings.scope, as: scope }
+join:
+  repository: { table: repositories, key: $.scope.repositoryId }
+  wikis: { table: wikis_by_repository, key: $.scope.repositoryId, optional: true }
+  pipeline: { table: pipelines, key: $.settings.buildDefinitionId, optional: true }
+signature: ado.policy:$.type_id
+unmapped: { entity: policy, rule: { kind: unmapped, source_signature: $.signature } }
+rules:
+  # ---- where the policy applies ------------------------------------------------------------
+  - id: policy#scope_repository
+    match: { $.scope.repositoryId: { exists: true } }
+    emit:
+      scope: { kind: repository, project: $.repository.project_name, repository: $.repository.name }
+    continue: true
+    tests:
+      - input: { scope: { repositoryId: r-1 }, repository: { name: repo-a, project_name: project-a } }
+        emit: { scope: { kind: repository, project: project-a, repository: repo-a } }
+
+  # repositoryId null: every repository in the project (Appendix B).
+  - id: policy#scope_project
+    match: { $.scope.repositoryId: { exists: false } }
+    emit: { scope: { kind: project, project: $.call.project } }
+    continue: true
+    tests:
+      - input: { scope: { repositoryId: null }, call: { project: project-a } }
+        emit: { scope: { kind: project, project: project-a } }
+
+  - id: policy#ref_exact
+    match: { $.scope.matchKind: { regex: "(?i)^exact$" }, $.scope.refName: { exists: true } }
+    emit: { ref_pattern: $.scope.refName }
+    continue: true
+    tests:
+      - input: { scope: { matchKind: Exact, refName: refs/heads/trunk } }
+        emit: { ref_pattern: refs/heads/trunk }
+      - input: { scope: { matchKind: exact, refName: refs/heads/trunk } }
+        emit: { ref_pattern: refs/heads/trunk }
+
+  # A prefix covers every ref below it.
+  - id: policy#ref_prefix
+    match: { $.scope.matchKind: { regex: "(?i)^prefix$" }, $.scope.refName: { regex: "[^/]$" } }
+    emit: { ref_pattern: $.scope.refName/* }
+    continue: true
+    tests:
+      - input: { scope: { matchKind: Prefix, refName: refs/heads/folder-a } }
+        emit: { ref_pattern: refs/heads/folder-a/* }
+      - input: { scope: { matchKind: Prefix, refName: refs/heads/folder-a/ } }
+        matches: false
+
+  - id: policy#ref_prefix_folder
+    match: { $.scope.matchKind: { regex: "(?i)^prefix$" }, $.scope.refName: { regex: "/$" } }
+    emit: { ref_pattern: $.scope.refName* }
+    continue: true
+    tests:
+      - input: { scope: { matchKind: Prefix, refName: refs/heads/folder-a/ } }
+        emit: { ref_pattern: refs/heads/folder-a/* }
+
+  - id: policy#ref_default_branch
+    match: { $.scope.matchKind: { regex: "(?i)^defaultbranch$" } }
+    emit: { ref_pattern: "~default_branch" }
+    continue: true
+    tests:
+      - input: { scope: { matchKind: DefaultBranch } }
+        emit: { ref_pattern: "~default_branch" }
+
+  # ---- how it is enforced ------------------------------------------------------------------
+  - id: policy#blocking
+    match: { is_enabled: true, is_blocking: true }
+    emit: { enforcement: blocking }
+    continue: true
+    tests:
+      - input: { is_enabled: true, is_blocking: true }
+        emit: { enforcement: blocking }
+      - input: { is_enabled: false, is_blocking: true }
+        matches: false
+
+  - id: policy#advisory
+    match: { is_enabled: true, is_blocking: false }
+    emit: { enforcement: advisory }
+    continue: true
+    tests:
+      - input: { is_enabled: true, is_blocking: false }
+        emit: { enforcement: advisory }
+      - input: { is_enabled: false, is_blocking: false }
+        matches: false
+
+  - id: policy#disabled
+    match: { is_enabled: false }
+    emit: { enforcement: disabled }
+    continue: true
+    tests:
+      - input: { is_enabled: false, is_blocking: true }
+        emit: { enforcement: disabled }
+
+  # ---- policies that are recorded but not migrated -----------------------------------------
+  - id: policy#deleted
+    match: { is_deleted: true }
+    lowering: gap
+    notes: ["deleted in ADO; recorded, not migrated"]
+    continue: true
+    tests:
+      - input: { is_deleted: true }
+        emit: {}
+
+  # ADO adds policies to a project wiki's hidden repository by itself; GitHub wikis have no
+  # rulesets. They belong to the knowledge domain (Appendix B).
+  - id: policy#project_wiki_repository
+    match: { $.wikis: { contains: { type: projectWiki } } }
+    lowering: gap
+    notes: ["applies to a project wiki's repository; GitHub wikis have no rulesets"]
+    continue: true
+    tests:
+      - input: { wikis: [ { type: projectWiki } ] }
+        emit: {}
+      - input: { wikis: [ { type: codeWiki } ] }
+        matches: false
+      - input: { wikis: null }
+        matches: false
+
+  # ---- pull request policies, one per built-in type ----------------------------------------
+  # Minimum number of reviewers
+  - id: policy#min_reviewers
+    match: { type_id: fa4e907d-c16b-4a4c-9dfa-4906e5d171dd }
+    emit:
+      entity: policy
+      rule:
+        kind: required_approvals
+        count: $.settings.minimumApproverCount
+        reset_on_push: $.settings.resetOnSourcePush
+        reset_rejections_on_push: $.settings.resetRejectionsOnSourcePush
+        author_vote_counts: $.settings.creatorVoteCounts
+        allow_rejections: $.settings.allowDownvotes
+        exclude_last_pusher_vote: $.settings.blockLastPusherVote
+        require_vote_on_latest_push: $.settings.requireVoteOnLastIteration
+        require_vote_on_each_push: $.settings.requireVoteOnEachIteration
+    lowering: native
+    tests:
+      - input:
+          type_id: fa4e907d-c16b-4a4c-9dfa-4906e5d171dd
+          settings: { minimumApproverCount: 3, creatorVoteCounts: true, resetOnSourcePush: false }
+        emit:
+          entity: policy
+          rule: { kind: required_approvals, count: 3, reset_on_push: false, author_vote_counts: true }
+
+  # Required reviewers: owners for the paths (every path when none are given).
+  - id: policy#required_reviewers
+    match: { type_id: fd2167ab-b0be-447a-8ec8-39368250530e }
+    emit:
+      entity: policy
+      rule:
+        kind: path_owners
+        owners: lookup('identities', $.settings.requiredReviewerIds)
+        paths: $.settings.filenamePatterns
+        min_approvals: $.settings.minimumApproverCount
+    lowering: native
+    requires: ["every required reviewer is resolved to a target identity or group"]
+    tests:
+      - input:
+          type_id: fd2167ab-b0be-447a-8ec8-39368250530e
+          settings: { requiredReviewerIds: [i-1, i-2], filenamePatterns: ["/dir-a/*"] }
+        tables:
+          identities:
+            i-1: { kind: identity, id: person-a }
+            i-2: { kind: group, id: group-a }
+        emit:
+          entity: policy
+          rule:
+            kind: path_owners
+            owners: [ { kind: identity, id: person-a }, { kind: group, id: group-a } ]
+            paths: ["/dir-a/*"]
+
+  # Comment requirements
+  - id: policy#comment_requirements
+    match: { type_id: c6a1889d-b943-4856-b76f-9e46bb6b0df2 }
+    emit: { entity: policy, rule: { kind: resolve_threads_before_merge } }
+    lowering: native
+    tests:
+      - input: { type_id: c6a1889d-b943-4856-b76f-9e46bb6b0df2 }
+        emit: { entity: policy, rule: { kind: resolve_threads_before_merge } }
+
+  # Work item linking: GitHub has no native equivalent.
+  - id: policy#work_item_linking
+    match: { type_id: 40e92b44-2fe1-4dd6-b3d8-74a9c21d0c6e }
+    emit: { entity: policy, rule: { kind: work_item_link } }
+    lowering: emulated
+    tests:
+      - input: { type_id: 40e92b44-2fe1-4dd6-b3d8-74a9c21d0c6e }
+        emit: { entity: policy, rule: { kind: work_item_link } }
+
+  # Build, with the display name the policy gives the check.
+  - id: policy#build_named
+    match: { type_id: 0609b952-1397-4640-95ec-e00a01b2c241, $.settings.displayName: { exists: true } }
+    emit:
+      entity: policy
+      rule:
+        kind: required_check
+        name: $.settings.displayName
+        producer: ado-pipeline
+        producer_ref: ado.build:$.settings.buildDefinitionId
+        paths: $.settings.filenamePatterns
+        run_manually: $.settings.manualQueueOnly
+        expires_after_minutes: $.settings.validDuration
+    lowering: native
+    tests:
+      - input:
+          type_id: 0609b952-1397-4640-95ec-e00a01b2c241
+          settings: { displayName: check-a, buildDefinitionId: 7, manualQueueOnly: false, validDuration: 0 }
+        emit:
+          entity: policy
+          rule:
+            kind: required_check
+            name: check-a
+            producer: ado-pipeline
+            producer_ref: ado.build:7
+            run_manually: false
+            expires_after_minutes: 0
+
+  # Build without a display name: the check is named after the pipeline.
+  - id: policy#build
+    match: { type_id: 0609b952-1397-4640-95ec-e00a01b2c241 }
+    emit:
+      entity: policy
+      rule:
+        kind: required_check
+        name: $.pipeline.name
+        producer: ado-pipeline
+        producer_ref: ado.build:$.settings.buildDefinitionId
+        paths: $.settings.filenamePatterns
+        run_manually: $.settings.manualQueueOnly
+        expires_after_minutes: $.settings.validDuration
+    lowering: native
+    requires: ["the pipeline for build definition $.settings.buildDefinitionId is known"]
+    tests:
+      - input:
+          type_id: 0609b952-1397-4640-95ec-e00a01b2c241
+          settings: { buildDefinitionId: 7 }
+          pipeline: { name: pipeline-a }
+        emit:
+          entity: policy
+          rule: { kind: required_check, name: pipeline-a, producer: ado-pipeline, producer_ref: ado.build:7 }
+
+  # Status: posted by another system; which GitHub check replaces it is decided later.
+  - id: policy#status
+    match: { type_id: cbdc66da-9728-4af8-aada-9a5a32e4a226 }
+    emit:
+      entity: policy
+      rule:
+        kind: external_status
+        genre: $.settings.statusGenre
+        name: $.settings.statusName
+        paths: $.settings.filenamePatterns
+    lowering: emulated
+    tests:
+      - input:
+          type_id: cbdc66da-9728-4af8-aada-9a5a32e4a226
+          settings: { statusGenre: genre-a, statusName: status-a, authorId: null }
+        emit: { entity: policy, rule: { kind: external_status, genre: genre-a, name: status-a } }
+
+  # Require a merge strategy. useSquashMerge is the older form of allowSquash.
+  - id: policy#merge_strategy
+    match: { type_id: fa4e907d-c16b-4a4c-9dfa-4916e5d171ab }
+    emit:
+      entity: policy
+      rule:
+        kind: allowed_merge_methods
+        methods: >-
+          bits($.settings, 'allowNoFastForward:merge', 'allowSquash:squash',
+          'allowRebase:rebase', 'allowRebaseMerge:semi_linear', 'useSquashMerge:squash')
+    lowering: native
+    tests:
+      - input:
+          type_id: fa4e907d-c16b-4a4c-9dfa-4916e5d171ab
+          settings: { allowSquash: true, allowRebaseMerge: true, allowNoFastForward: false }
+        emit: { entity: policy, rule: { kind: allowed_merge_methods, methods: [squash, semi_linear] } }
+
+  # Automatic Copilot code review
+  - id: policy#copilot_review
+    match: { type_id: 6b227907-7d27-46ea-841a-7f6fe96eef5c }
+    emit: { entity: policy, rule: { kind: automatic_ai_review } }
+    lowering: native
+    tests:
+      - input: { type_id: 6b227907-7d27-46ea-841a-7f6fe96eef5c }
+        emit: { entity: policy, rule: { kind: automatic_ai_review } }
+
+  # Proof Of Presence: GitHub has no equivalent.
+  - id: policy#proof_of_presence
+    match: { type_id: 67ed70bd-2a6b-4006-af44-be590463f46d }
+    emit: { entity: policy, rule: { kind: proof_of_presence } }
+    lowering: gap
+    tests:
+      - input: { type_id: 67ed70bd-2a6b-4006-af44-be590463f46d }
+        emit: { entity: policy, rule: { kind: proof_of_presence } }
+
+  # ---- known types with no deterministic rule yet ------------------------------------------
+  # Git repository settings (two type ids): the Mapping Agent reads the settings.
+  - id: policy#repository_settings
+    match:
+      type_id: { in: [7ed39669-655c-494e-b4a0-a08b4da0fcce, 0517f88d-4ec5-4343-9d26-9930ebd53069] }
+    lowering: unmapped
+    notes: ["repository settings policy; no deterministic rule yet"]
+    tests:
+      - input: { type_id: 7ed39669-655c-494e-b4a0-a08b4da0fcce }
+        emit: {}

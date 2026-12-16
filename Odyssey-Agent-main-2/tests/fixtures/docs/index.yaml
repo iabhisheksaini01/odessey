@@ -1,0 +1,71 @@
+# Every JSON example in design docs 6 and 7, copied unchanged into doc6-examples.json and
+# doc7-examples.json. The docs predate the contracts, so no example validates as written.
+#
+# status
+#   validates       rendered/ holds the same data in the contract's shape; it must pass the
+#                   committed schema. note lists what changed from the doc.
+#   pending         no contract yet; covered_by names the model and phase that will add one.
+#                   When that model lands, its example moves to validates.
+#   not_a_contract  a provider request or response, not a platform contract.
+# not_json: blocks in the docs that are not valid JSON, so they are not copied.
+
+examples:
+  # doc 6
+  resolve_provider.output: {status: pending, covered_by: "ProviderResolution, Phase 2 gateway"}
+  load_skill_pack.skills_index: {status: pending, covered_by: "SkillIndex, Phase 2 skill loader"}
+  plan_extraction.extraction_plan: {status: pending, covered_by: "ExtractionPlan, Phase 3 source agents"}
+  extract_entities.tool_call:
+    status: validates
+    renderings: [{schema: envelope.tool_call, file: extract_entities.tool_call.json}]
+    note: "caller gains tenant, principal and tool_allowlist_hash; agent name becomes principal agent:repo_agent"
+  extract_entities.source_records: {status: pending, covered_by: "ado repo.policy source schema, Phase 2 skill pack"}
+  investigate_unknown.finding: {status: pending, covered_by: "Finding, Phase 3 source agents"}
+  apply_mapping_rules.policy_ir:
+    status: validates
+    renderings: [{schema: canonical.policy, file: apply_mapping_rules.policy_ir.json}]
+    note: "one record per policy with id and source; scope becomes a repository resource, ref a full refs/heads/ name; rule and value merge into a kind-tagged rule; UNMAPPED becomes kind unmapped with no lowering"
+  propose_mapping.mapping_proposal: {status: pending, covered_by: "MappingProposal, Phase 3 mapping agent"}
+  snapshot_target.snapshot: {status: pending, covered_by: "TargetSnapshot, Phase 4 target reads"}
+  review_plan.plan_review: {status: pending, covered_by: "PlanReview, Phase 5 planning"}
+  search_existing_rule.result: {status: pending, covered_by: "RuleMatch, Phase 6 rule library"}
+  generate_rule.rule: {status: pending, covered_by: "Rule, Phase 6 rule library"}
+  bulk_gei_migrate_repo.tool_call:
+    status: validates
+    renderings: [{schema: envelope.tool_call, file: bulk_gei_migrate_repo.tool_call.json}]
+    note: "caller gains tenant and principal worker:wkr-7; elided manifest hash padded; operation id rebuilt with make_operation_id (ADR-009)"
+  rulesets_create.request: {status: not_a_contract, note: "GitHub REST request body; belongs in the GitHub ruleset skill fixtures"}
+  remediate.remediation_proposal: {status: pending, covered_by: "RemediationProposal, Phase 8 verification"}
+  schema.canonical_entity_record: {status: pending, covered_by: "stored entity record (run, target, reconcile class, status), Phase 2 storage"}
+  schema.transformation_rule: {status: pending, covered_by: "Rule, Phase 6 rule library"}
+  schema.migration_receipt: {status: pending, covered_by: "Receipt, Phase 7 execution"}
+  # doc 7
+  recommend_topology.topology_proposal:
+    status: validates
+    renderings: [{schema: topology.proposal, file: recommend_topology.topology_proposal.json}]
+    note: "evidence becomes ledger refs; one project in an org of its own is hybrid, so recommended A with Data suggested B becomes C with Data suggested own_org (ADR-041)"
+  plan_domains.domain_plan: {status: pending, covered_by: "DomainPlan, org planning phase"}
+  extract_identity.user:
+    status: validates
+    renderings: [{schema: canonical.identity, file: extract_identity.user.json}]
+    note: "source fields only; projects come from memberships; access_level is an Entitlement; the EMU target block is dropped (ADR-005, non-EMU)"
+  investigate_identity.output: {status: pending, covered_by: "IdentityResolution, identity matching phase"}
+  extract_governance.excerpt: {status: pending, covered_by: "governance domain types, governance phase"}
+  compile_org_settings.mapping_proposal: {status: pending, covered_by: "MappingProposal, Phase 3 mapping agent"}
+  compute_effective_access.output:
+    status: validates
+    renderings:
+      - {schema: canonical.effective_access, file: compute_effective_access.effective_access.json}
+      - {schema: canonical.access_grant, file: compute_effective_access.access_grant.json}
+    note: "split into EffectiveAccess (granted permissions, sources as entry ids) and AccessGrant (target_role and via)"
+  explain_permission_diff.output: {status: pending, covered_by: "PermissionDiffExplanation, Phase 8 verification"}
+  map_process.state_proposal: {status: pending, covered_by: "MappingProposal, work tracking phase"}
+  map_process.rule_proposal: {status: pending, covered_by: "MappingProposal, work tracking phase"}
+  inventory_pats.automation_finding: {status: pending, covered_by: "AutomationFinding, integrations phase"}
+  generate_user_kit.output: {status: pending, covered_by: "UserKit, user settings phase"}
+  review_org_plan.output: {status: pending, covered_by: "PlanReview, Phase 5 planning"}
+  schema.org_setting_record: {status: pending, covered_by: "OrgSetting, governance phase"}
+  schema.identity_map_record: {status: pending, covered_by: "IdentityMapRecord, identity matching phase"}
+  schema.checklist_item: {status: pending, covered_by: "ChecklistItem, Phase 5 planning"}
+
+not_json:
+  extract_entities.gateway_response: "doc 6, section 2.2: raw ADO response trimmed with ellipses; a provider response, not a contract"

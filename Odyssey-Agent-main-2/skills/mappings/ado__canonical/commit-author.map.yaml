@@ -1,0 +1,25 @@
+# One item of ado.git.list_commit_authors with no account -> canonical identity of kind
+# no_account_author (skill azure-devops/identity.commit-author). On import it is a mannequin.
+from: ado.git.list_commit_authors
+to: canonical
+signature: ado.git.commit_author
+rules:
+  - id: commit_author#no_account
+    match: { $.account: false }
+    emit:
+      entity: identity
+      kind: no_account_author
+      display_name: $.name
+      email: $.email
+      commit_count: $.commits
+    lowering: native
+    tests:
+      - input: { account: false, name: Author A, email: author-a@example.invalid, commits: 3 }
+        emit:
+          entity: identity
+          kind: no_account_author
+          display_name: Author A
+          email: author-a@example.invalid
+          commit_count: 3
+      - input: { account: true }
+        matches: false

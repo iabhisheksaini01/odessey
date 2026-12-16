@@ -1,0 +1,6 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3); record them with
+# scripts/record_ado_fixtures.py --record-skill skills/providers/azure-devops/access/org-acl.
+# The namespace's actions, the root ACL, the subjects' identities, then each subject's record.
+- tool: ado.security.list_git_root_acl
+  responses: [root_namespace.json, root_acl.json, root_identity_1.json, root_group_1.json, root_identity_2.json, root_group_2.json, root_identity_3.json, root_group_3.json]
+  output: list_git_root_acl.output.json

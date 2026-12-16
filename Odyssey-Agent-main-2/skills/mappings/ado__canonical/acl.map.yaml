@@ -1,0 +1,61 @@
+# One item of ado.security.list_git_acls -> canonical access_control_entry (skill
+# azure-devops/access.acl). The resource is the token's level; the subject is the user or group
+# record the subjects table names; ADO's Git action names become canonical permissions, one for
+# each action of the namespace (tests/unit/test_mapping_pack.py checks none is missing).
+#
+# Tables: subjects (principal references by subject key), repositories (ado.git.list_repos items
+# by id).
+from: ado.security.list_git_acls
+to: canonical
+join:
+  repository: { table: repositories, key: $.repository_id, optional: true }
+signature: ado.security.git_ace
+rules:
+  - id: acl#project
+    match: { level: project }
+    emit: { resource: { kind: project, project: $.project_name } }
+    continue: true
+    tests:
+      - input: { level: project, project_name: project-a }
+        emit: { resource: { kind: project, project: project-a } }
+
+  - id: acl#repository
+    match: { level: repository }
+    emit: { resource: { kind: repository, project: $.project_name, repository: $.repository.name } }
+    continue: true
+    tests:
+      - input: { level: repository, project_name: project-a, repository: { name: repo-a } }
+        emit: { resource: { kind: repository, project: project-a, repository: repo-a } }
+
+  - id: acl#branch
+    match: { level: branch }
+    emit:
+      resource: { kind: branch, project: $.project_name, repository: $.repository.name, ref: $.ref }
+    continue: true
+    tests:
+      - input: { level: branch, project_name: project-a, repository: { name: repo-a }, ref: refs/heads/branch-a }
+        emit:
+          resource: { kind: branch, project: project-a, repository: repo-a, ref: refs/heads/branch-a }
+
+  - id: acl#entry
+    emit:
+      entity: access_control_entry
+      subject: lookup('subjects', $.subject_key)
+      allow: >-
+        bits($.allow, 'Administer:administer', 'GenericRead:read', 'GenericContribute:contribute', 'ForcePush:force_push', 'CreateBranch:create_branch', 'CreateTag:create_tag', 'ManageNote:manage_notes', 'PolicyExempt:bypass_policies', 'CreateRepository:create_repository', 'DeleteRepository:delete_repository', 'RenameRepository:rename_repository', 'EditPolicies:manage_policies', 'RemoveOthersLocks:remove_others_locks', 'ManagePermissions:manage_permissions', 'PullRequestContribute:contribute_to_pull_requests', 'PullRequestBypassPolicy:bypass_pull_request_policies', 'ViewAdvSecAlerts:view_security_alerts', 'DismissAdvSecAlerts:dismiss_security_alerts', 'ManageAdvSecScanning:manage_security_scanning', 'ManageEnterpriseLiveMigrations:manage_live_migrations', 'PullRequestBypassReviewer:bypass_pull_request_reviewers')
+      deny: >-
+        bits($.deny, 'Administer:administer', 'GenericRead:read', 'GenericContribute:contribute', 'ForcePush:force_push', 'CreateBranch:create_branch', 'CreateTag:create_tag', 'ManageNote:manage_notes', 'PolicyExempt:bypass_policies', 'CreateRepository:create_repository', 'DeleteRepository:delete_repository', 'RenameRepository:rename_repository', 'EditPolicies:manage_policies', 'RemoveOthersLocks:remove_others_locks', 'ManagePermissions:manage_permissions', 'PullRequestContribute:contribute_to_pull_requests', 'PullRequestBypassPolicy:bypass_pull_request_policies', 'ViewAdvSecAlerts:view_security_alerts', 'DismissAdvSecAlerts:dismiss_security_alerts', 'ManageAdvSecScanning:manage_security_scanning', 'ManageEnterpriseLiveMigrations:manage_live_migrations', 'PullRequestBypassReviewer:bypass_pull_request_reviewers')
+    lowering: native
+    tests:
+      - input:
+          subject_key: k-1
+          allow: { GenericRead: true, PullRequestContribute: true }
+          deny: { CreateBranch: true }
+        tables:
+          subjects:
+            k-1: { kind: group, id: group-a }
+        emit:
+          entity: access_control_entry
+          subject: { kind: group, id: group-a }
+          allow: [read, contribute_to_pull_requests]
+          deny: [create_branch]

@@ -1,0 +1,23 @@
+# Doc 10, 11.3 (ADR-065): a direct push to a branch the rule locks is refused; another branch is
+# not.
+id: scenario:update
+version: 1
+title: A push to the locked branch is refused; a push to another branch goes through
+applies_to: { github_feature: update }
+setup:
+  - create_repo: {}
+  - create_branch: { branch: urmp-sandbox-open, start: $.sandbox.branch }
+  - apply_rule: {}
+cases:
+  - name: push_to_locked_branch_is_refused
+    proves: A commit pushed to the branch the rule covers is refused.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp-sandbox/direct.txt, size_bytes: 16 }
+        expect: { outcome: refused }
+  - name: push_to_other_branch_is_accepted
+    proves: A commit pushed to a branch the rule does not cover is accepted.
+    steps:
+      - put_file: { branch: urmp-sandbox-open, path: urmp-sandbox/direct.txt, size_bytes: 16 }
+        expect: { outcome: accepted }
+teardown:
+  - delete_repo: {}

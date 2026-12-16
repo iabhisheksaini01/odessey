@@ -1,0 +1,17 @@
+# The entity agent's eval set for this skill (doc 10, 4.6): each case is a project scope answered
+# from fixtures/, and the records the agent must submit. Expected outputs are the extractor's on
+# the same recordings; rewrite them with URMP_WRITE_EVAL_EXPECTED=1 and review the diff.
+min_field_accuracy: 0.9
+cases:
+  # A disabled repository, a project wiki and a code wiki.
+  - id: payments
+    scope: { project: Payments }
+    expected: payments.json
+  # A project wiki only.
+  - id: checkout
+    scope: { project: Checkout }
+    expected: checkout.json
+  # No wiki of either kind.
+  - id: platform
+    scope: { project: Platform }
+    expected: platform.json

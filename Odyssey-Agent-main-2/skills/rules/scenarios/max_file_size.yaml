@@ -1,0 +1,23 @@
+# Doc 10, 11.3 (ADR-065): a file over the limit is refused on push; a small one goes through.
+id: scenario:max_file_size
+version: 1
+title: A push with a file over the size limit is refused; a small file goes through
+applies_to: { github_feature: max_file_size }
+params:
+  over_limit: mib_bytes(plus($.feature.max_file_size, 1))
+setup:
+  - create_repo: {}
+  - apply_rule: {}
+cases:
+  - name: large_file_is_refused
+    proves: A commit adding a file larger than the limit is refused.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp-sandbox/large.bin, size_bytes: $.params.over_limit }
+        expect: { outcome: refused }
+  - name: small_file_is_accepted
+    proves: A commit adding a small file is accepted.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp-sandbox/small.bin, size_bytes: 1024 }
+        expect: { outcome: accepted }
+teardown:
+  - delete_repo: {}

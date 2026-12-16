@@ -1,0 +1,14 @@
+# The entity agent's eval set for this skill (doc 10, 4.6): each case is a project scope answered
+# from fixtures/. Expected outputs are the extractor's on the same recordings; rewrite them with
+# URMP_WRITE_EVAL_EXPECTED=1 and review the diff. Platform has push policies only, so it is the
+# push-policy skill's case.
+min_field_accuracy: 0.9
+cases:
+  # Reviewers, required reviewers, comments, work items, merge strategy, status and build checks.
+  - id: payments
+    scope: { project: Payments }
+    expected: payments.json
+  # A required reviewer and a project-wide policy.
+  - id: checkout
+    scope: { project: Checkout }
+    expected: checkout.json

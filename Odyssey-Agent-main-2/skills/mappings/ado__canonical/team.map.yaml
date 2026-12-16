@@ -1,0 +1,42 @@
+# One item of ado.core.list_teams -> canonical team (skill azure-devops/project.team).
+# Tables: default_team holds the project, keyed by its default team id; admins_by_team holds each
+# team's admin rows, admin_refs each row's admin as a user or group reference (ADR-069).
+from: ado.core.list_teams
+to: canonical
+signature: ado.core.team
+join:
+  default_of: { table: default_team, key: $.id, optional: true }
+  admins_of: { table: admins_by_team, key: $.id, optional: true }
+rules:
+  # The project names its default team by id; the name may have been changed.
+  - id: team#default
+    match:
+      $.default_of: { exists: true }
+    emit: { is_default: true }
+    continue: true
+    tests:
+      - input: { default_of: { id: p1 } }
+        emit: { is_default: true }
+      - input: { default_of: null }
+        matches: false
+
+  - id: team#team
+    emit:
+      entity: team
+      name: $.name
+      project: $.project_name
+      admins: pluck(lookup('admin_refs', pluck($.admins_of, 'key')), 'id')
+    lowering: native
+    tests:
+      - input: { name: team-a, project_name: project-a }
+        tables: { admin_refs: {} }
+        emit: { entity: team, name: team-a, project: project-a }
+      - input:
+          name: team-a
+          project_name: project-a
+          admins_of: [ { key: "t-1:i-1" }, { key: "t-1:i-2" } ]
+        tables:
+          admin_refs:
+            "t-1:i-1": { kind: identity, id: person-a }
+            "t-1:i-2": { kind: group, id: group-a }
+        emit: { entity: team, name: team-a, project: project-a, admins: [person-a, group-a] }

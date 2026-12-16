@@ -1,0 +1,148 @@
+# Example profile with placeholder names. Copy it to <name>.local.yaml (git-ignored) and put real
+# org names there. ${VAR} values come from the environment when the profile loads. secret://env/
+# refs are for local development; deployed profiles use secret://aws-sm/<name>.
+tenant: contoso-poc
+
+source:
+  provider: azure-devops
+  org_url: https://dev.azure.com/contoso-source
+  credential_ref: secret://env/URMP_ADO_PAT
+
+target:
+  provider: github
+  org: contoso-target
+  app_credential_ref: secret://env/URMP_GH_APP_PRIVATE_KEY
+  app_id_ref: secret://env/URMP_GH_APP_ID
+  gei_pat_ref: secret://env/URMP_GH_GEI_PAT
+  # Whether the org is in an Enterprise Managed Users enterprise; the API does not say.
+  emu: false
+  # The target foundation (doc 10, 6.3): the org settings it sets, the sandbox org for rule
+  # validation (Phase 11) and the GEI user that needs the migrator role. Left out, the sandbox
+  # org and the GEI user become checklist items.
+  baseline:
+    default_repository_permission: none
+    members_can_create_repositories: false
+  sandbox_org: contoso-sandbox
+  # gei_user: <github-login>
+  # Org custom properties the foundation defines; a select takes its values from the run.
+  custom_properties:
+    - name: ado_project
+      value_type: single_select
+      description: Azure DevOps project the repository came from
+      values_from: projects
+    - name: ado_source_url
+      value_type: string
+      description: Azure DevOps URL of the source repository
+    - name: urmp_managed
+      value_type: true_false
+      description: Created and managed by the migration platform
+
+llm:
+  # Model providers by name. Add one per account; each alias below picks a provider and a model.
+  providers:
+    gemini:
+      kind: gemini
+      api_key_ref: secret://env/GEMINI_API_KEY
+    # An AWS Bedrock account. Credentials come from the AWS default chain; endpoint_url is the
+    # VPC interface endpoint and can be left out.
+    # aws:
+    #   kind: bedrock
+    #   region: ap-south-1
+    #   guardrail: { id: <guardrail-id>, version: "1" }
+    #   endpoint_url: https://<vpce-dns-name>
+  # price: USD per million tokens, from the provider's price list (Gemini, read 2026-12-05).
+  # prompt_cache: true marks the system prompt for a Bedrock model's prompt cache.
+  # rpm: requests per minute the account may send the model. Gemini counts it per Google Cloud
+  # project for each model; read it from https://aistudio.google.com/rate-limit. 5 is a
+  # conservative placeholder until it is read there.
+  models:
+    reasoning:
+      provider: gemini
+      model: gemini-4-hydrogen
+      rpm: 5
+      price: { input: 1.50, output: 7.50, cache_read: 0.075, cache_write: 0 }
+    fast:
+      provider: gemini
+      model: gemini-3.6-flash
+      rpm: 5
+      # Google lists these rates up to 2026-12-31 and twice them from 2027-01-01.
+      price: { input: 0.75, output: 3.75, cache_read: 0.075, cache_write: 0 }
+    embed: { provider: gemini, model: gemini-embedding-001 }
+  budgets:
+    per_run_usd: 25
+    per_agent_call_tokens: 60000
+    per_agent_type_calls: 200
+  guards:
+    max_input_chars: 200000
+    allowed_url_hosts: []
+  retry: { max_retries: 4, base_seconds: 1, max_seconds: 20 }
+
+storage:
+  postgres_dsn_ref: secret://env/URMP_PG_DSN
+  redis_url_ref: secret://env/URMP_REDIS_URL
+  s3_bucket: contoso-poc-artifacts
+  receipts_bucket: contoso-poc-receipts
+  # The local object store; leave out for AWS S3.
+  s3_endpoint_url: http://127.0.0.1:9000
+
+gateway:
+  url: http://127.0.0.1:8700/mcp
+  caller_token_public_key_ref: secret://env/URMP_CALLER_TOKEN_PUBLIC_KEY
+  allowed_scopes:
+    ado_orgs: [contoso-source]
+    github_orgs: [contoso-target, contoso-sandbox]
+  # Where the platform stores secrets it makes, such as a GitHub webhook's (ADR-076): aws-sm
+  # when deployed; in development, backend: file with a root outside every repository.
+  secret_store:
+    backend: aws-sm
+
+# The skill pack folder; a relative path is taken from the working directory.
+skills:
+  path: skills
+
+# Hard limits of one agent invocation; leave out for the plan's defaults.
+agents:
+  max_steps: 12
+  max_tool_calls: 20
+  wall_clock_seconds: 180
+  max_output_tokens: 8192
+
+# Where the control worker reaches Temporal. max_payload_bytes (default 100000) caps every
+# workflow and activity input and output; activity_attempt_seconds (default 600) and
+# activity_total_seconds (default 3600) bound one attempt and all attempts of an activity.
+temporal:
+  address: 127.0.0.1:7233
+  namespace: urmp
+  control_queue: urmp-control
+
+# The control worker signs agent tokens with this key (scripts/caller_token.py keygen makes the
+# pair); the gateway checks them with gateway.caller_token_public_key_ref.
+control:
+  caller_token_signing_key_ref: secret://env/URMP_CALLER_TOKEN_PRIVATE_KEY
+  # Principals of each role until the control surface holds roles (Phase 15). Approve-plan
+  # four-eyes: the principal who started a run may not approve its plan.
+  roles:
+    operator: [user:contoso-operator]
+    approver: [user:contoso-approver]
+    rule_approver: []
+  reminder_seconds: 14400
+  # Hard stops from provider resolution accepted for every run, by constraint id, such as
+  # residency-mismatch for a POC on github.com. Any other hard stop waits for a decision.
+  accepted_constraints: []
+
+# The org plan's waves and quiet windows (doc 10, 10.2). With fewer pipeline runs than min_runs
+# over analytics_days, the default window applies and the Plan Reviewer is told.
+plan:
+  max_repos_per_wave: 20
+  window_hours: 3
+  analytics_days: 30
+  min_runs: 20
+  default_window: { weekday: saturday, start: "02:00", hours: 3, timezone: Asia/Kolkata }
+  # Distinct approvers a plan needs; the run's starter never counts (ADR-060).
+  approvals_required: 1
+
+# The rule library's search (doc 10, 11.2): an approved rule at least candidate-similar to an
+# unmapped item is proposed for a sandbox run; at least example-similar ones are shown to the
+# Mapping Agent, up to max_examples.
+rules:
+  search: { candidate: 0.85, example: 0.70, max_examples: 3 }

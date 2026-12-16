@@ -1,0 +1,1233 @@
+{
+  "$defs": {
+    "AgentLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_output_tokens": {
+          "default": 8192,
+          "exclusiveMinimum": 0,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_steps": {
+          "default": 12,
+          "exclusiveMinimum": 0,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 20,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "wall_clock_seconds": {
+          "default": 180,
+          "exclusiveMinimum": 0,
+          "title": "Wall Clock Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "AgentLimits",
+      "type": "object"
+    },
+    "AllowedScopes": {
+      "additionalProperties": false,
+      "properties": {
+        "ado_orgs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Ado Orgs",
+          "type": "array"
+        },
+        "github_orgs": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Github Orgs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ado_orgs",
+        "github_orgs"
+      ],
+      "title": "AllowedScopes",
+      "type": "object"
+    },
+    "BedrockGuardrail": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+$|^arn:aws(-[a-z-]+)?:bedrock:.+:guardrail/.+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^(DRAFT|[1-9][0-9]{0,7})$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "BedrockGuardrail",
+      "type": "object"
+    },
+    "BedrockProviderSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint Url"
+        },
+        "guardrail": {
+          "$ref": "#/$defs/BedrockGuardrail"
+        },
+        "kind": {
+          "const": "bedrock",
+          "title": "Kind",
+          "type": "string"
+        },
+        "read_timeout_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Read Timeout Seconds",
+          "type": "integer"
+        },
+        "region": {
+          "pattern": "^[a-z]{2}(?:-[a-z]+)+-[0-9]+$",
+          "title": "Region",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "region",
+        "guardrail"
+      ],
+      "title": "BedrockProviderSettings",
+      "type": "object"
+    },
+    "Budgets": {
+      "additionalProperties": false,
+      "properties": {
+        "per_agent_call_tokens": {
+          "exclusiveMinimum": 0,
+          "title": "Per Agent Call Tokens",
+          "type": "integer"
+        },
+        "per_agent_type_calls": {
+          "exclusiveMinimum": 0,
+          "title": "Per Agent Type Calls",
+          "type": "integer"
+        },
+        "per_agent_type_calls_by_agent": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]*$": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          },
+          "title": "Per Agent Type Calls By Agent",
+          "type": "object"
+        },
+        "per_run_usd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Per Run Usd"
+        }
+      },
+      "required": [
+        "per_run_usd",
+        "per_agent_call_tokens",
+        "per_agent_type_calls"
+      ],
+      "title": "Budgets",
+      "type": "object"
+    },
+    "ControlSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_constraints": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Accepted Constraints",
+          "type": "array"
+        },
+        "caller_token_signing_key_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "postgres_pool_max_size": {
+          "default": 10,
+          "exclusiveMinimum": 0,
+          "title": "Postgres Pool Max Size",
+          "type": "integer"
+        },
+        "reminder_seconds": {
+          "default": 14400,
+          "minimum": 60,
+          "title": "Reminder Seconds",
+          "type": "integer"
+        },
+        "roles": {
+          "$ref": "#/$defs/RoleGrants",
+          "default": {
+            "approver": [],
+            "operator": [],
+            "rule_approver": []
+          }
+        }
+      },
+      "required": [
+        "caller_token_signing_key_ref"
+      ],
+      "title": "ControlSettings",
+      "type": "object"
+    },
+    "DenyRule": {
+      "additionalProperties": false,
+      "properties": {
+        "org": {
+          "minLength": 1,
+          "title": "Org",
+          "type": "string"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "provider": {
+          "enum": [
+            "ado",
+            "github"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        }
+      },
+      "required": [
+        "provider",
+        "org"
+      ],
+      "title": "DenyRule",
+      "type": "object"
+    },
+    "ExecutionSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "batch_size": {
+          "default": 25,
+          "maximum": 25,
+          "minimum": 1,
+          "title": "Batch Size",
+          "type": "integer"
+        },
+        "bulk_heartbeat_seconds": {
+          "default": 120,
+          "exclusiveMinimum": 0,
+          "title": "Bulk Heartbeat Seconds",
+          "type": "integer"
+        },
+        "bulk_poll_seconds": {
+          "default": 15,
+          "exclusiveMinimum": 0,
+          "title": "Bulk Poll Seconds",
+          "type": "integer"
+        },
+        "bulk_total_seconds": {
+          "default": 21600,
+          "exclusiveMinimum": 0,
+          "title": "Bulk Total Seconds",
+          "type": "integer"
+        },
+        "max_batches": {
+          "default": 2,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Max Batches",
+          "type": "integer"
+        }
+      },
+      "title": "ExecutionSettings",
+      "type": "object"
+    },
+    "GatewaySettings": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_scopes": {
+          "$ref": "#/$defs/AllowedScopes"
+        },
+        "attested_identities": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attested Identities"
+        },
+        "bind_host": {
+          "default": "127.0.0.1",
+          "format": "ipvanyaddress",
+          "title": "Bind Host",
+          "type": "string"
+        },
+        "caller_token_public_key_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "deny": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DenyRule"
+          },
+          "title": "Deny",
+          "type": "array"
+        },
+        "secret_store": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SecretStoreSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "caller_token_public_key_ref",
+        "allowed_scopes"
+      ],
+      "title": "GatewaySettings",
+      "type": "object"
+    },
+    "GeminiProviderSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "api_key_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "gemini",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "api_key_ref"
+      ],
+      "title": "GeminiProviderSettings",
+      "type": "object"
+    },
+    "LlmGuards": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_url_hosts": {
+          "default": [],
+          "items": {
+            "maxLength": 253,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$",
+            "type": "string"
+          },
+          "title": "Allowed Url Hosts",
+          "type": "array"
+        },
+        "max_input_chars": {
+          "exclusiveMinimum": 0,
+          "title": "Max Input Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_input_chars"
+      ],
+      "title": "LlmGuards",
+      "type": "object"
+    },
+    "LlmRetry": {
+      "additionalProperties": false,
+      "properties": {
+        "base_seconds": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Base Seconds",
+          "type": "number"
+        },
+        "max_rate_wait_seconds": {
+          "default": 60.0,
+          "exclusiveMinimum": 0,
+          "title": "Max Rate Wait Seconds",
+          "type": "number"
+        },
+        "max_retries": {
+          "default": 4,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        },
+        "max_seconds": {
+          "default": 20.0,
+          "exclusiveMinimum": 0,
+          "title": "Max Seconds",
+          "type": "number"
+        }
+      },
+      "title": "LlmRetry",
+      "type": "object"
+    },
+    "LlmSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "budgets": {
+          "$ref": "#/$defs/Budgets"
+        },
+        "guards": {
+          "$ref": "#/$defs/LlmGuards"
+        },
+        "models": {
+          "$ref": "#/$defs/ModelAliases"
+        },
+        "providers": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "discriminator": {
+                "mapping": {
+                  "bedrock": "#/$defs/BedrockProviderSettings",
+                  "gemini": "#/$defs/GeminiProviderSettings"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/GeminiProviderSettings"
+                },
+                {
+                  "$ref": "#/$defs/BedrockProviderSettings"
+                }
+              ]
+            }
+          },
+          "title": "Providers",
+          "type": "object"
+        },
+        "retry": {
+          "$ref": "#/$defs/LlmRetry",
+          "default": {
+            "base_seconds": 1.0,
+            "max_rate_wait_seconds": 60.0,
+            "max_retries": 4,
+            "max_seconds": 20.0
+          }
+        }
+      },
+      "required": [
+        "providers",
+        "models",
+        "budgets",
+        "guards"
+      ],
+      "title": "LlmSettings",
+      "type": "object"
+    },
+    "ModelAliases": {
+      "additionalProperties": false,
+      "properties": {
+        "embed": {
+          "$ref": "#/$defs/ModelRoute"
+        },
+        "fast": {
+          "$ref": "#/$defs/ModelRoute"
+        },
+        "reasoning": {
+          "$ref": "#/$defs/ModelRoute"
+        }
+      },
+      "required": [
+        "reasoning",
+        "fast",
+        "embed"
+      ],
+      "title": "ModelAliases",
+      "type": "object"
+    },
+    "ModelRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenPrice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "prompt_cache": {
+          "default": false,
+          "title": "Prompt Cache",
+          "type": "boolean"
+        },
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "rpm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpm"
+        }
+      },
+      "required": [
+        "provider",
+        "model"
+      ],
+      "title": "ModelRoute",
+      "type": "object"
+    },
+    "PlanSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "analytics_days": {
+          "default": 30,
+          "maximum": 90,
+          "minimum": 1,
+          "title": "Analytics Days",
+          "type": "integer"
+        },
+        "approvals_required": {
+          "default": 1,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Approvals Required",
+          "type": "integer"
+        },
+        "default_window": {
+          "$ref": "#/$defs/QuietWindow",
+          "default": {
+            "hours": 3,
+            "start": "02:00",
+            "timezone": "Asia/Kolkata",
+            "weekday": "saturday"
+          }
+        },
+        "max_repos_per_wave": {
+          "default": 20,
+          "exclusiveMinimum": 0,
+          "title": "Max Repos Per Wave",
+          "type": "integer"
+        },
+        "min_runs": {
+          "default": 20,
+          "minimum": 1,
+          "title": "Min Runs",
+          "type": "integer"
+        },
+        "scope_selection": {
+          "default": false,
+          "title": "Scope Selection",
+          "type": "boolean"
+        },
+        "status_checks": {
+          "default": "defer",
+          "enum": [
+            "defer",
+            "enforce"
+          ],
+          "title": "Status Checks",
+          "type": "string"
+        },
+        "window_hours": {
+          "default": 3,
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Window Hours",
+          "type": "integer"
+        }
+      },
+      "title": "PlanSettings",
+      "type": "object"
+    },
+    "QuietWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "hours": {
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Hours",
+          "type": "integer"
+        },
+        "start": {
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Start",
+          "type": "string"
+        },
+        "timezone": {
+          "minLength": 1,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "weekday": {
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ],
+          "title": "Weekday",
+          "type": "string"
+        }
+      },
+      "required": [
+        "weekday",
+        "start",
+        "hours",
+        "timezone"
+      ],
+      "title": "QuietWindow",
+      "type": "object"
+    },
+    "RoleGrants": {
+      "additionalProperties": false,
+      "properties": {
+        "approver": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "pattern": "^[a-z][a-z-]*:[A-Za-z0-9._@+-]+$",
+            "type": "string"
+          },
+          "title": "Approver",
+          "type": "array"
+        },
+        "operator": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "pattern": "^[a-z][a-z-]*:[A-Za-z0-9._@+-]+$",
+            "type": "string"
+          },
+          "title": "Operator",
+          "type": "array"
+        },
+        "rule_approver": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "pattern": "^[a-z][a-z-]*:[A-Za-z0-9._@+-]+$",
+            "type": "string"
+          },
+          "title": "Rule Approver",
+          "type": "array"
+        }
+      },
+      "title": "RoleGrants",
+      "type": "object"
+    },
+    "RuleSearchSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "candidate": {
+          "default": 0.85,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Candidate",
+          "type": "number"
+        },
+        "example": {
+          "default": 0.7,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Example",
+          "type": "number"
+        },
+        "max_examples": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Max Examples",
+          "type": "integer"
+        }
+      },
+      "title": "RuleSearchSettings",
+      "type": "object"
+    },
+    "RuleSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "search": {
+          "$ref": "#/$defs/RuleSearchSettings",
+          "default": {
+            "candidate": 0.85,
+            "example": 0.7,
+            "max_examples": 3
+          }
+        }
+      },
+      "title": "RuleSettings",
+      "type": "object"
+    },
+    "SecretStoreSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "enum": [
+            "aws-sm",
+            "file"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "root": {
+          "anyOf": [
+            {
+              "format": "path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root"
+        }
+      },
+      "required": [
+        "backend"
+      ],
+      "title": "SecretStoreSettings",
+      "type": "object"
+    },
+    "SkillsSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "SkillsSettings",
+      "type": "object"
+    },
+    "SourceSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "credential_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "org_url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Org Url",
+          "type": "string"
+        },
+        "provider": {
+          "const": "azure-devops",
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "org_url",
+        "credential_ref"
+      ],
+      "title": "SourceSettings",
+      "type": "object"
+    },
+    "StorageSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "postgres_dsn_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "receipts_bucket": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+          "title": "Receipts Bucket",
+          "type": "string"
+        },
+        "redis_url_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "s3_bucket": {
+          "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+          "title": "S3 Bucket",
+          "type": "string"
+        },
+        "s3_endpoint_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "S3 Endpoint Url"
+        }
+      },
+      "required": [
+        "postgres_dsn_ref",
+        "redis_url_ref",
+        "s3_bucket",
+        "receipts_bucket"
+      ],
+      "title": "StorageSettings",
+      "type": "object"
+    },
+    "TargetBaseline": {
+      "additionalProperties": false,
+      "properties": {
+        "default_repository_permission": {
+          "default": "none",
+          "enum": [
+            "read",
+            "write",
+            "admin",
+            "none"
+          ],
+          "title": "Default Repository Permission",
+          "type": "string"
+        },
+        "members_can_create_repositories": {
+          "default": false,
+          "title": "Members Can Create Repositories",
+          "type": "boolean"
+        }
+      },
+      "title": "TargetBaseline",
+      "type": "object"
+    },
+    "TargetProperty": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z0-9_$#-]{1,75}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value_type": {
+          "enum": [
+            "string",
+            "single_select",
+            "multi_select",
+            "true_false",
+            "url"
+          ],
+          "title": "Value Type",
+          "type": "string"
+        },
+        "values_from": {
+          "anyOf": [
+            {
+              "const": "projects",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Values From"
+        }
+      },
+      "required": [
+        "name",
+        "value_type",
+        "description"
+      ],
+      "title": "TargetProperty",
+      "type": "object"
+    },
+    "TargetSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "app_credential_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "app_id_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "baseline": {
+          "$ref": "#/$defs/TargetBaseline",
+          "default": {
+            "default_repository_permission": "none",
+            "members_can_create_repositories": false
+          }
+        },
+        "custom_properties": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TargetProperty"
+          },
+          "title": "Custom Properties",
+          "type": "array"
+        },
+        "emu": {
+          "default": false,
+          "title": "Emu",
+          "type": "boolean"
+        },
+        "gei_pat_ref": {
+          "pattern": "^secret://[a-z][a-z0-9-]*/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*(?:/[A-Za-z0-9_+=@-][A-Za-z0-9_+=.@-]*)*$",
+          "type": "string"
+        },
+        "gei_user": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gei User"
+        },
+        "org": {
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+          "title": "Org",
+          "type": "string"
+        },
+        "provider": {
+          "const": "github",
+          "title": "Provider",
+          "type": "string"
+        },
+        "sandbox_org": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sandbox Org"
+        }
+      },
+      "required": [
+        "provider",
+        "org",
+        "app_credential_ref",
+        "app_id_ref",
+        "gei_pat_ref"
+      ],
+      "title": "TargetSettings",
+      "type": "object"
+    },
+    "TemporalSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "activity_attempt_seconds": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "title": "Activity Attempt Seconds",
+          "type": "integer"
+        },
+        "activity_total_seconds": {
+          "default": 3600,
+          "exclusiveMinimum": 0,
+          "title": "Activity Total Seconds",
+          "type": "integer"
+        },
+        "address": {
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}$",
+          "title": "Address",
+          "type": "string"
+        },
+        "control_queue": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$",
+          "title": "Control Queue",
+          "type": "string"
+        },
+        "max_payload_bytes": {
+          "default": 100000,
+          "exclusiveMinimum": 0,
+          "title": "Max Payload Bytes",
+          "type": "integer"
+        },
+        "namespace": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$",
+          "title": "Namespace",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "namespace",
+        "control_queue"
+      ],
+      "title": "TemporalSettings",
+      "type": "object"
+    },
+    "TokenPrice": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_read": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cache Read"
+        },
+        "cache_write": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cache Write"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Input"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Output"
+        }
+      },
+      "required": [
+        "input",
+        "output",
+        "cache_read",
+        "cache_write"
+      ],
+      "title": "TokenPrice",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:settings.profile",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agents": {
+      "$ref": "#/$defs/AgentLimits",
+      "default": {
+        "max_output_tokens": 8192,
+        "max_steps": 12,
+        "max_tool_calls": 20,
+        "wall_clock_seconds": 180
+      }
+    },
+    "control": {
+      "$ref": "#/$defs/ControlSettings"
+    },
+    "execution": {
+      "$ref": "#/$defs/ExecutionSettings",
+      "default": {
+        "batch_size": 25,
+        "bulk_heartbeat_seconds": 120,
+        "bulk_poll_seconds": 15,
+        "bulk_total_seconds": 21600,
+        "max_batches": 2
+      }
+    },
+    "gateway": {
+      "$ref": "#/$defs/GatewaySettings"
+    },
+    "llm": {
+      "$ref": "#/$defs/LlmSettings"
+    },
+    "plan": {
+      "$ref": "#/$defs/PlanSettings",
+      "default": {
+        "analytics_days": 30,
+        "approvals_required": 1,
+        "default_window": {
+          "hours": 3,
+          "start": "02:00",
+          "timezone": "Asia/Kolkata",
+          "weekday": "saturday"
+        },
+        "max_repos_per_wave": 20,
+        "min_runs": 20,
+        "scope_selection": false,
+        "status_checks": "defer",
+        "window_hours": 3
+      }
+    },
+    "rules": {
+      "$ref": "#/$defs/RuleSettings",
+      "default": {
+        "search": {
+          "candidate": 0.85,
+          "example": 0.7,
+          "max_examples": 3
+        }
+      }
+    },
+    "skills": {
+      "$ref": "#/$defs/SkillsSettings"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceSettings"
+    },
+    "storage": {
+      "$ref": "#/$defs/StorageSettings"
+    },
+    "target": {
+      "$ref": "#/$defs/TargetSettings"
+    },
+    "temporal": {
+      "$ref": "#/$defs/TemporalSettings"
+    },
+    "tenant": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Tenant",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenant",
+    "source",
+    "target",
+    "llm",
+    "storage",
+    "gateway",
+    "skills",
+    "temporal",
+    "control"
+  ],
+  "title": "Settings",
+  "type": "object",
+  "x-urmp-schema-version": "6.13.0"
+}

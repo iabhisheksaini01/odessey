@@ -1,0 +1,53 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3); record them with
+# scripts/record_ado_fixtures.py --record-skill skills/providers/azure-devops/access/acl.
+# The project, the namespace's actions, the project's repositories, then the ACLs below it.
+- tool: ado.security.list_git_acls
+  args: { project: Payments }
+  responses: [acls_project.payments.json, git_namespace.payments.json, acls_repos.payments.json, acls.payments.json]
+  output: list_git_acls.payments.output.json
+
+# The project, the ACLs, the subjects' identities, then each user's or group's Graph record.
+- tool: ado.security.list_git_acl_subjects
+  args: { project: Payments }
+  responses: [subjects_project.payments.json, subjects_acls.payments.json, subjects_identities.payments.json, subjects_graph_1.payments.json, subjects_graph_2.payments.json, subjects_graph_3.payments.json, subjects_graph_4.payments.json, subjects_graph_5.payments.json, subjects_graph_6.payments.json]
+  output: list_git_acl_subjects.payments.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Payments }
+  responses: [list_repos.payments.json]
+  output: list_repos.payments.output.json
+
+
+- tool: ado.security.list_git_acls
+  args: { project: Checkout }
+  responses: [acls_project.checkout.json, git_namespace.checkout.json, acls_repos.checkout.json, acls.checkout.json]
+  output: list_git_acls.checkout.output.json
+
+
+- tool: ado.security.list_git_acl_subjects
+  args: { project: Checkout }
+  responses: [subjects_project.checkout.json, subjects_acls.checkout.json, subjects_identities.checkout.json, subjects_graph_1.checkout.json, subjects_graph_2.checkout.json, subjects_graph_3.checkout.json, subjects_graph_4.checkout.json, subjects_graph_5.checkout.json, subjects_graph_6.checkout.json, subjects_graph_7.checkout.json]
+  output: list_git_acl_subjects.checkout.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Checkout }
+  responses: [list_repos.checkout.json]
+  output: list_repos.checkout.output.json
+
+
+- tool: ado.security.list_git_acls
+  args: { project: Platform }
+  responses: [acls_project.platform.json, git_namespace.platform.json, acls_repos.platform.json, acls.platform.json]
+  output: list_git_acls.platform.output.json
+
+
+- tool: ado.security.list_git_acl_subjects
+  args: { project: Platform }
+  responses: [subjects_project.platform.json, subjects_acls.platform.json, subjects_identities.platform.json, subjects_graph_1.platform.json, subjects_graph_2.platform.json, subjects_graph_3.platform.json, subjects_graph_4.platform.json, subjects_graph_5.platform.json]
+  output: list_git_acl_subjects.platform.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Platform }
+  responses: [list_repos.platform.json]
+  output: list_repos.platform.output.json
+

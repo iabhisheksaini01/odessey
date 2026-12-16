@@ -1,0 +1,27 @@
+# The deterministic extractor (doc 10, 7.1): steps 1 to 3 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: teams
+    tool: ado.core.list_teams
+    args: { project: $.project }
+    rows: $.items
+  - id: project
+    tool: ado.core.get_project
+    args: { project: $.project }
+    rows: $
+  - id: admins
+    tool: ado.core.list_team_admins
+    args: { project: $.project }
+    rows: $.items
+tables:
+  default_team: { from: project, key: $.default_team_id, unique: true }
+  # A person may administer several teams: each (team, admin) row has its own key.
+  admin_refs:
+    from: admins
+    key: $.key
+    unique: true
+    principal: { kind: $.kind, scope: $.scope, source_id: $.source_id }
+  admins_by_team: { from: admins, key: $.team }
+records:
+  from: teams
+  map: ado__canonical/team.map.yaml

@@ -1,0 +1,17 @@
+# Doc 10, 11.3 (ADR-065): creating a branch the rule covers is refused for an actor without a
+# bypass. The App has none, so it is that actor.
+id: scenario:creation
+version: 1
+title: Creating a branch the rule covers is refused
+applies_to: { github_feature: creation }
+setup:
+  - create_repo: {}
+  - apply_rule: {}
+cases:
+  - name: new_branch_is_refused
+    proves: Creating a new branch the rule covers is refused for a writer without a bypass.
+    steps:
+      - create_branch: { branch: urmp-sandbox-new, start: $.sandbox.branch }
+        expect: { outcome: refused }
+teardown:
+  - delete_repo: {}

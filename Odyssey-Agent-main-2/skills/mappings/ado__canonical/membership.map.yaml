@@ -1,0 +1,26 @@
+# One item of ado.graph.list_group_memberships -> canonical membership (skill
+# azure-devops/identity.membership): the group and member as the records their skills extract.
+#
+# Tables: groups and members (principal references by the pair's key).
+from: ado.graph.list_group_memberships
+to: canonical
+join:
+  group: { table: groups, key: $.key }
+  member: { table: members, key: $.key }
+signature: ado.graph.membership
+rules:
+  - id: membership#direct
+    emit:
+      entity: membership
+      group: $.group.id
+      member: $.member.id
+      member_kind: $.member.kind
+    lowering: native
+    tests:
+      # Rule tests see the item after its joins.
+      - input: { key: k-1, group: { kind: group, id: group-a }, member: { kind: identity, id: identity-a } }
+        emit:
+          entity: membership
+          group: group-a
+          member: identity-a
+          member_kind: identity

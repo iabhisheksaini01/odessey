@@ -1,0 +1,22 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3); record them with
+# scripts/record_ado_fixtures.py --record-skill skills/providers/azure-devops/identity/group.
+# The tool reads the project, its Graph scope descriptor, then the groups.
+- tool: ado.graph.list_groups
+  args: { project: Payments }
+  responses: [get_project.payments.json, graph_descriptor.payments.json, graph_groups.payments.json]
+  output: list_groups.payments.output.json
+
+- tool: ado.graph.list_groups
+  args: { project: Checkout }
+  responses: [get_project.checkout.json, graph_descriptor.checkout.json, graph_groups.checkout.json]
+  output: list_groups.checkout.output.json
+
+- tool: ado.graph.list_groups
+  args: { project: Platform }
+  responses: [get_project.platform.json, graph_descriptor.platform.json, graph_groups.platform.json]
+  output: list_groups.platform.output.json
+
+- tool: ado.graph.list_groups
+  args: { project: no-such-project }
+  responses: [get_project.missing.json]
+  error: NOT_FOUND

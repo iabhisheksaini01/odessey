@@ -1,0 +1,14 @@
+# Doc 10, 11.4 seed rule: an ADO merge strategy policy that allows squash only, as a pull
+# request rule allowing only squash merges.
+rule_id: rule:seed.squash-only
+kind: mapping
+source_signature: ado.policy.merge_strategy{squash}
+lowering: native
+emit:
+  proposed_ir:
+    entity: policy
+    rule: { kind: allowed_merge_methods, methods: [squash] }
+  github_lowering:
+    ruleset_rule: pull_request
+    level: repository
+    target: repositories in the item's scope

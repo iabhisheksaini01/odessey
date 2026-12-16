@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "Lowering": {
+      "enum": [
+        "native",
+        "emulated",
+        "kept",
+        "gap"
+      ],
+      "title": "Lowering",
+      "type": "string"
+    },
+    "RuleOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "prompt_version": {
+          "minLength": 1,
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent",
+        "run_id",
+        "model",
+        "prompt_version"
+      ],
+      "title": "RuleOrigin",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:rule.version",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "emit": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Emit",
+      "type": "object"
+    },
+    "evidence": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Evidence",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "mapping",
+        "permission",
+        "process",
+        "pipeline",
+        "dag"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "lowering": {
+      "$ref": "#/$defs/Lowering"
+    },
+    "origin": {
+      "$ref": "#/$defs/RuleOrigin"
+    },
+    "provider_pair": {
+      "pattern": "^[a-z0-9-]+->[a-z0-9-]+$",
+      "title": "Provider Pair",
+      "type": "string"
+    },
+    "rule_id": {
+      "maxLength": 256,
+      "pattern": "^rule:[A-Za-z0-9._:@>{}()/-]+$",
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "scope": {
+      "pattern": "^(global|tenant:[a-z0-9]+(?:-[a-z0-9]+)*)$",
+      "title": "Scope",
+      "type": "string"
+    },
+    "source_signature": {
+      "minLength": 1,
+      "title": "Source Signature",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "rule_id",
+    "version",
+    "kind",
+    "source_signature",
+    "provider_pair",
+    "scope",
+    "emit",
+    "lowering",
+    "origin",
+    "evidence"
+  ],
+  "title": "RuleVersion",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

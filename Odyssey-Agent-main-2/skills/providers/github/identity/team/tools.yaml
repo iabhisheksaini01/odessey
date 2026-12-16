@@ -1,0 +1,7 @@
+read:
+  - name: github.teams.list
+# The plan's writes (doc 10, 10.3; ADR-059): dry-run in 10.3, run once approved.
+execute:
+  - name: github.teams.put
+  - name: github.teams.grant_repos
+  - name: github.teams.delete

@@ -1,0 +1,14 @@
+read:
+  - name: github.repos.list
+# The plan's writes (doc 10, 10.3; ADR-059): dry-run in 10.3, run once approved.
+execute:
+  - name: github.repos.delete
+  - name: github.repos.set_properties
+  - name: github.repos.update
+  - name: github.repos.create_placeholder
+  # The one source write a plan may hold, chosen by a human (ADR-070).
+  - name: ado.git.set_disabled
+# The import runs as a GitHub Enterprise Importer job (doc 10, 12.3; ADR-070).
+bulk:
+  - name: bulk.gei.migrate_repo
+  - name: bulk.lfs.push

@@ -1,0 +1,82 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3); record them with
+# scripts/record_ado_fixtures.py --record-skill skills/providers/azure-devops/code/repo-policy.
+- tool: ado.policy.list_configurations
+  args: { project: Payments }
+  responses: [list_policies.payments.json]
+  output: list_policies.payments.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Payments }
+  responses: [list_repos.payments.json]
+  output: list_repos.payments.output.json
+
+- tool: ado.wiki.list_wikis
+  args: { project: Payments }
+  responses: [list_wikis.payments.json]
+  output: list_wikis.payments.output.json
+
+- tool: ado.build.list_definitions
+  args: { project: Payments }
+  responses: [list_definitions.payments.json]
+  output: list_definitions.payments.output.json
+
+# Reads the policies, the reviewers' identities, then each reviewer's Graph record.
+- tool: ado.policy.list_reviewers
+  args: { project: Payments }
+  responses: [reviewers_policies.payments.json, reviewers_identities.payments.json, reviewers_user.payments.json]
+  output: list_reviewers.payments.output.json
+
+- tool: ado.policy.list_configurations
+  args: { project: Checkout }
+  responses: [list_policies.checkout.json]
+  output: list_policies.checkout.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Checkout }
+  responses: [list_repos.checkout.json]
+  output: list_repos.checkout.output.json
+
+- tool: ado.wiki.list_wikis
+  args: { project: Checkout }
+  responses: [list_wikis.checkout.json]
+  output: list_wikis.checkout.output.json
+
+- tool: ado.build.list_definitions
+  args: { project: Checkout }
+  responses: [list_definitions.checkout.json]
+  output: list_definitions.checkout.output.json
+
+- tool: ado.policy.list_reviewers
+  args: { project: Checkout }
+  responses: [reviewers_policies.checkout.json, reviewers_identities.checkout.json, reviewers_user.checkout.json]
+  output: list_reviewers.checkout.output.json
+
+- tool: ado.policy.list_configurations
+  args: { project: Platform }
+  responses: [list_policies.platform.json]
+  output: list_policies.platform.output.json
+
+- tool: ado.git.list_repos
+  args: { project: Platform }
+  responses: [list_repos.platform.json]
+  output: list_repos.platform.output.json
+
+- tool: ado.wiki.list_wikis
+  args: { project: Platform }
+  responses: [list_wikis.platform.json]
+  output: list_wikis.platform.output.json
+
+- tool: ado.build.list_definitions
+  args: { project: Platform }
+  responses: [list_definitions.platform.json]
+  output: list_definitions.platform.output.json
+
+- tool: ado.policy.list_reviewers
+  args: { project: Platform }
+  responses: [reviewers_policies.platform.json]
+  output: list_reviewers.platform.output.json
+
+- tool: ado.policy.list_configurations
+  args: { project: no-such-project }
+  responses: [list_policies.missing.json]
+  error: NOT_FOUND

@@ -1,0 +1,53 @@
+# Each case replays recorded responses through the real tool (doc 10, 3.3); record them with
+# scripts/record_ado_fixtures.py --record-skill skills/providers/azure-devops/project/team.
+- tool: ado.core.list_teams
+  args: { project: Payments }
+  responses: [list_teams.payments.json]
+  output: list_teams.payments.output.json
+
+- tool: ado.core.list_teams
+  args: { project: Checkout }
+  responses: [list_teams.checkout.json]
+  output: list_teams.checkout.output.json
+
+- tool: ado.core.list_teams
+  args: { project: Platform }
+  responses: [list_teams.platform.json]
+  output: list_teams.platform.output.json
+
+# The extractor reads each project for its default team.
+- tool: ado.core.get_project
+  args: { project: Payments }
+  responses: [get_project.payments.json]
+  output: get_project.payments.output.json
+
+- tool: ado.core.get_project
+  args: { project: Checkout }
+  responses: [get_project.checkout.json]
+  output: get_project.checkout.output.json
+
+- tool: ado.core.get_project
+  args: { project: Platform }
+  responses: [get_project.platform.json]
+  output: get_project.platform.output.json
+
+- tool: ado.core.list_teams
+  args: { project: no-such-project }
+  responses: [list_teams.missing.json]
+  error: NOT_FOUND
+
+# Each team's admins (ADR-069): the team list, each team's members, then only the admins looked up.
+- tool: ado.core.list_team_admins
+  args: { project: Payments }
+  responses: [admins_teams.payments.json, admins_members_1.payments.json, admins_members_2.payments.json, admins_members_3.payments.json, admins_identities.payments.json, admins_user.payments.json]
+  output: list_team_admins.payments.output.json
+
+- tool: ado.core.list_team_admins
+  args: { project: Checkout }
+  responses: [admins_teams.checkout.json, admins_members_1.checkout.json, admins_members_2.checkout.json, admins_members_3.checkout.json, admins_identities.checkout.json, admins_user.checkout.json]
+  output: list_team_admins.checkout.output.json
+
+- tool: ado.core.list_team_admins
+  args: { project: Platform }
+  responses: [admins_teams.platform.json, admins_members_1.platform.json, admins_members_2.platform.json, admins_identities.platform.json, admins_user.platform.json]
+  output: list_team_admins.platform.output.json

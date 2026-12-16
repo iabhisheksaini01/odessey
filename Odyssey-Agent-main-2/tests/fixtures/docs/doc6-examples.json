@@ -1,0 +1,628 @@
+{
+  "resolve_provider.output": {
+    "run_id": "run_0142",
+    "source": {
+      "provider": "azure-devops",
+      "flavor": "cloud",
+      "org": "contoso",
+      "api_version": "7.1",
+      "auth": "entra-service-principal",
+      "base_url": "https://dev.azure.com/contoso"
+    },
+    "target": {
+      "provider": "github",
+      "flavor": "ghec-emu",
+      "org": "contoso-gh",
+      "auth": "github-app:urmp-migrator",
+      "base_url": "https://api.github.com"
+    },
+    "static_fields": {
+      "tenant": "contoso",
+      "network_zone": "cloud",
+      "data_plane": "dp-centralindia-01"
+    }
+  },
+  "load_skill_pack.skills_index": {
+    "source_skills": {
+      "org": {
+        "children": [
+          "project",
+          "user",
+          "group",
+          "org_policy"
+        ]
+      },
+      "project": {
+        "children": [
+          "repo",
+          "team",
+          "pipeline",
+          "environment",
+          "variable_group",
+          "service_connection",
+          "boards",
+          "wiki",
+          "feed"
+        ]
+      },
+      "repo": {
+        "children": [
+          "branch",
+          "tag",
+          "pr",
+          "repo.policy",
+          "repo.permission",
+          "lfs"
+        ]
+      },
+      "team": {
+        "children": [
+          "team.member"
+        ]
+      },
+      "pipeline": {
+        "children": [
+          "pipeline.task",
+          "pipeline.template"
+        ]
+      }
+    },
+    "target_skills": [
+      "org",
+      "team",
+      "repo",
+      "ruleset",
+      "environment",
+      "actions",
+      "custom_property"
+    ],
+    "skill_pack_version": "ado@3.4.0 / github@2.9.1 / maps@1.12.0"
+  },
+  "plan_extraction.extraction_plan": {
+    "extraction_plan": [
+      {
+        "entity": "org",
+        "sub_agent": "org_agent",
+        "depends_on": []
+      },
+      {
+        "entity": "user",
+        "sub_agent": "identity_agent",
+        "depends_on": [
+          "org"
+        ]
+      },
+      {
+        "entity": "group",
+        "sub_agent": "identity_agent",
+        "depends_on": [
+          "org"
+        ]
+      },
+      {
+        "entity": "project",
+        "sub_agent": "project_agent",
+        "depends_on": [
+          "org"
+        ]
+      },
+      {
+        "entity": "team",
+        "sub_agent": "identity_agent",
+        "depends_on": [
+          "project",
+          "group"
+        ]
+      },
+      {
+        "entity": "repo",
+        "sub_agent": "repo_agent",
+        "depends_on": [
+          "project"
+        ],
+        "children": [
+          "branch",
+          "tag",
+          "pr",
+          "repo.policy",
+          "repo.permission",
+          "lfs"
+        ]
+      },
+      {
+        "entity": "pipeline",
+        "sub_agent": "pipeline_agent",
+        "depends_on": [
+          "repo"
+        ]
+      },
+      {
+        "entity": "environment",
+        "sub_agent": "pipeline_agent",
+        "depends_on": [
+          "project"
+        ]
+      },
+      {
+        "entity": "variable_group",
+        "sub_agent": "pipeline_agent",
+        "depends_on": [
+          "project"
+        ]
+      },
+      {
+        "entity": "service_connection",
+        "sub_agent": "pipeline_agent",
+        "depends_on": [
+          "project"
+        ]
+      }
+    ]
+  },
+  "extract_entities.tool_call": {
+    "tool": "ado.policy.list_configurations",
+    "args": {
+      "project": "Payments",
+      "repository_id": "3f1c7e2a-9b0d-4a55-8f2e-1c2d3e4f5a6b"
+    },
+    "caller": {
+      "run_id": "run_0142",
+      "agent": "repo_agent",
+      "skill": "ado/repo.policy@3.4.0",
+      "role": "read"
+    }
+  },
+  "extract_entities.source_records": {
+    "entity": "repo.policy",
+    "repo": "Payments/payments-api",
+    "items": [
+      {
+        "src_id": 101,
+        "kind": "min_reviewers",
+        "ref": "main",
+        "value": 2,
+        "enforcement": "blocking",
+        "scope": "repo"
+      },
+      {
+        "src_id": 102,
+        "kind": "build_validation",
+        "ref": "main",
+        "value": {
+          "pipeline_id": 57,
+          "name": "payments-api-ci"
+        },
+        "enforcement": "blocking",
+        "scope": "repo"
+      },
+      {
+        "src_id": 103,
+        "kind": "work_item_linking",
+        "ref": "main",
+        "enforcement": "blocking",
+        "scope": "repo"
+      },
+      {
+        "src_id": 104,
+        "kind": "comment_resolution",
+        "ref": "main",
+        "enforcement": "blocking",
+        "scope": "repo"
+      },
+      {
+        "src_id": 105,
+        "kind": "required_reviewers",
+        "ref": "main",
+        "value": {
+          "group": "Payments-Leads",
+          "paths": [
+            "/src/Billing/*"
+          ]
+        },
+        "enforcement": "blocking",
+        "scope": "repo"
+      },
+      {
+        "src_id": 106,
+        "kind": "external_status_check",
+        "ref": "main",
+        "value": {
+          "genre": "sonarcloud",
+          "name": "quality-gate"
+        },
+        "enforcement": "blocking",
+        "scope": "repo"
+      }
+    ]
+  },
+  "investigate_unknown.finding": {
+    "entity": "pipeline.task",
+    "pipeline": "payments-api-cd",
+    "task": "contoso-deploy@2",
+    "classification": "unknown_task",
+    "evidence": {
+      "tool": "ado.extensions.get_task_manifest",
+      "publisher": "contoso-platform",
+      "inputs": [
+        "chart",
+        "environment",
+        "aksCluster",
+        "smokeTestUrl"
+      ],
+      "execution": "node16: index.js (wraps helm upgrade + curl smoke test)"
+    }
+  },
+  "apply_mapping_rules.policy_ir": {
+    "policy_ir": [
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "required_approvals",
+        "value": 2,
+        "lowering": "native"
+      },
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "required_check",
+        "value": {
+          "name": "payments-api-ci",
+          "producer": "ado-pipeline"
+        },
+        "lowering": "native"
+      },
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "resolve_threads_before_merge",
+        "lowering": "native"
+      },
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "path_owners",
+        "value": {
+          "owners": [
+            "team:Payments-Leads"
+          ],
+          "paths": [
+            "/src/Billing/*"
+          ]
+        },
+        "lowering": "native"
+      },
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "required_check",
+        "value": {
+          "name": "work-item-linked",
+          "producer": "urmp-ab-link-app"
+        },
+        "lowering": "emulated"
+      },
+      {
+        "scope": "repo:payments-api",
+        "ref": "main",
+        "rule": "UNMAPPED",
+        "src": "ado.policy.status:sonarcloud/quality-gate"
+      }
+    ]
+  },
+  "propose_mapping.mapping_proposal": {
+    "source_signature": "ado.policy.status:sonarcloud/quality-gate",
+    "proposed_ir": {
+      "rule": "required_check",
+      "value": {
+        "name": "SonarCloud Code Analysis",
+        "producer": "github-app:sonarcloud"
+      }
+    },
+    "lowering": "native",
+    "preconditions": [
+      "SonarCloud GitHub App installed on contoso-gh",
+      "project bound in SonarCloud to GitHub repo"
+    ],
+    "confidence": 0.88,
+    "evidence": [
+      "github/ruleset SKILL.md §required_status_checks",
+      "SonarCloud GitHub App reports check run named 'SonarCloud Code Analysis'"
+    ],
+    "status": "unverified"
+  },
+  "snapshot_target.snapshot": {
+    "teams": [
+      {
+        "slug": "payments",
+        "members": [
+          "priya_contoso",
+          "arjun_contoso",
+          "contractor_x"
+        ],
+        "repos": []
+      }
+    ],
+    "repos": [],
+    "org_rulesets": [],
+    "apps_installed": [
+      "sonarcloud"
+    ]
+  },
+  "review_plan.plan_review": {
+    "findings": [
+      {
+        "severity": "medium",
+        "repo": "payments-api",
+        "issue": "Cutover window Sat 02:00-05:00 overlaps a scheduled release pipeline run (release-2026.12.06)",
+        "evidence": "ado.pipelines.list_schedules → payments-api-cd: cron '30 2 * * 6'",
+        "suggestion": "Move cutover to Sun 02:00-05:00 or pause schedule during freeze"
+      },
+      {
+        "severity": "low",
+        "repo": "payments-api",
+        "issue": "2 direct user grants (admin) will become direct collaborators",
+        "suggestion": "Flag for review per least-privilege policy"
+      }
+    ]
+  },
+  "search_existing_rule.result": [
+    {
+      "key": "ado.policy.status:sonarcloud/quality-gate",
+      "found": true,
+      "rule_id": "rule:ado.policy.status.sonarcloud->gh.required_check",
+      "version": 4,
+      "scope": "global",
+      "validation_history": 23
+    },
+    {
+      "key": "ado.task:contoso-deploy@2",
+      "found": false,
+      "nearest": {
+        "rule_id": "rule:ado.task.helmdeploy->gha",
+        "similarity": 0.71
+      }
+    }
+  ],
+  "generate_rule.rule": {
+    "rule_id": "rule:ado.task.contoso-deploy@2->gha",
+    "source_signature": "ado.task:contoso-deploy@2",
+    "target": "github-actions",
+    "emit": {
+      "steps": [
+        {
+          "uses": "azure/login@v2",
+          "with": {
+            "client-id": "${{ vars.AZURE_CLIENT_ID }}",
+            "tenant-id": "${{ vars.AZURE_TENANT_ID }}",
+            "subscription-id": "${{ vars.AZURE_SUBSCRIPTION_ID }}"
+          }
+        },
+        {
+          "uses": "azure/aks-set-context@v4",
+          "with": {
+            "cluster-name": "${{ inputs.aksCluster }}",
+            "resource-group": "${{ vars.AKS_RG }}"
+          }
+        },
+        {
+          "run": "helm upgrade --install ${{ inputs.chart }} ./charts/${{ inputs.chart }} -f values-${{ inputs.environment }}.yaml --wait"
+        },
+        {
+          "run": "curl --fail --retry 5 ${{ inputs.smokeTestUrl }}"
+        }
+      ]
+    },
+    "lowering": "native",
+    "validation": {
+      "sandbox_run": "passed",
+      "rendered_manifest_diff": "none",
+      "smoke_test": "passed"
+    },
+    "status": "pending_approval"
+  },
+  "bulk_gei_migrate_repo.tool_call": {
+    "tool": "bulk.gei.migrate_repo",
+    "args": {
+      "ado_org": "contoso",
+      "ado_project": "Payments",
+      "ado_repo": "payments-api",
+      "github_org": "contoso-gh",
+      "github_repo": "payments-api",
+      "target_repo_visibility": "internal"
+    },
+    "caller": {
+      "run_id": "run_0142",
+      "worker": "wkr-7",
+      "role": "execute",
+      "manifest_hash": "sha256:7ab1c9…",
+      "operation_id": "op:payments-api:repo:create"
+    }
+  },
+  "rulesets_create.request": {
+    "tool": "github.rulesets.create",
+    "args": {
+      "owner": "contoso-gh",
+      "repo": "payments-api",
+      "body": {
+        "name": "main-protection (migrated from ADO)",
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {
+          "ref_name": {
+            "include": [
+              "refs/heads/main"
+            ],
+            "exclude": []
+          }
+        },
+        "rules": [
+          {
+            "type": "pull_request",
+            "parameters": {
+              "required_approving_review_count": 2,
+              "require_code_owner_review": true,
+              "required_review_thread_resolution": true,
+              "dismiss_stale_reviews_on_push": false,
+              "require_last_push_approval": false
+            }
+          },
+          {
+            "type": "required_status_checks",
+            "parameters": {
+              "strict_required_status_checks_policy": false,
+              "required_status_checks": [
+                {
+                  "context": "payments-api-ci"
+                },
+                {
+                  "context": "work-item-linked"
+                },
+                {
+                  "context": "SonarCloud Code Analysis"
+                }
+              ]
+            }
+          },
+          {
+            "type": "non_fast_forward"
+          }
+        ],
+        "bypass_actors": [
+          {
+            "actor_type": "Team",
+            "actor_id": "<id of payments/leads>",
+            "bypass_mode": "pull_request"
+          }
+        ]
+      }
+    },
+    "caller": {
+      "role": "execute",
+      "manifest_hash": "sha256:7ab1c9…",
+      "operation_id": "op:payments-api:ruleset:main"
+    }
+  },
+  "remediate.remediation_proposal": {
+    "finding": "ruleset bypass_actors empty",
+    "root_cause": "team 'payments/leads' was created in the same DAG level as the ruleset; its id was resolved before the team creation committed, producing a null actor_id",
+    "fix_type": "plan_change",
+    "fix": {
+      "dag_edge_add": [
+        "team:payments/leads",
+        "ruleset:payments-api/main"
+      ]
+    },
+    "also_propose_rule": {
+      "rule_id": "rule:dag.ruleset_depends_on_bypass_teams",
+      "description": "Rulesets with team bypass actors must be scheduled after those teams in the DAG"
+    },
+    "retry": "op:payments-api:ruleset:main (update)",
+    "confidence": 0.93
+  },
+  "schema.canonical_entity_record": {
+    "id": "ent:contoso:Payments/payments-api:repo.policy:101",
+    "run_id": "run_0142",
+    "entity": "repo.policy",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/101",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "canonical": {
+      "rule": "required_approvals",
+      "value": 2,
+      "ref": "main",
+      "scope": "repo:payments-api"
+    },
+    "lowering": "native",
+    "target": {
+      "provider": "github",
+      "ref": "rulesets/48213#rules.pull_request.required_approving_review_count"
+    },
+    "reconcile_class": "absent",
+    "rules_applied": [
+      "map:ado__canonical/policy#min_reviewers@1.12.0"
+    ],
+    "status": "verified",
+    "static_fields": {
+      "tenant": "contoso",
+      "network_zone": "cloud"
+    }
+  },
+  "schema.transformation_rule": {
+    "id": "rule:ado.task.contoso-deploy@2->gha",
+    "source_signature": "ado.task:contoso-deploy@2",
+    "provider_pair": "ado->github-actions",
+    "evidence_embedding": [
+      0.021,
+      -0.044,
+      0.087,
+      "..."
+    ],
+    "emit": {
+      "steps": [
+        "azure/login@v2",
+        "azure/aks-set-context@v4",
+        "helm upgrade…",
+        "smoke test"
+      ]
+    },
+    "lowering": "native",
+    "scope": "tenant:contoso",
+    "origin": {
+      "agent": "pipeline_translation_agent",
+      "run_id": "run_0142",
+      "model": "<model-id>",
+      "prompt_version": "ptx@1.3"
+    },
+    "validation_history": [
+      {
+        "repo": "payments-api",
+        "result": "passed",
+        "date": "2026-12-05"
+      }
+    ],
+    "approved_by": "platform-owner@contoso.com",
+    "version": 1
+  },
+  "schema.migration_receipt": {
+    "id": "receipt:contoso/payments-api/2026-12-07",
+    "source": "azure-devops:contoso/Payments/payments-api",
+    "target": "github:contoso-gh/payments-api",
+    "manifest_hash": "sha256:7ab1c9…",
+    "skill_pack": "ado@3.4.0 / github@2.9.1 / maps@1.12.0",
+    "rules_applied": [
+      "rule:ado.policy.status.sonarcloud->gh.required_check@4",
+      "rule:dag.ruleset_depends_on_bypass_teams@1"
+    ],
+    "entities": {
+      "native": 11,
+      "emulated": 1,
+      "kept": 2,
+      "gap": 0
+    },
+    "parity": {
+      "parity_score": 1.0,
+      "unexplained_permission_diffs": 0
+    },
+    "remediations": [
+      {
+        "finding": "ruleset bypass_actors empty",
+        "fix": "plan_change",
+        "auto": true
+      }
+    ],
+    "freeze_minutes": 13,
+    "approvals": [
+      {
+        "stage": "plan",
+        "by": "platform-lead"
+      },
+      {
+        "stage": "team-conflict",
+        "by": "payments-lead"
+      }
+    ],
+    "signature": "cosign:MEUCIQ…"
+  }
+}

@@ -1,0 +1,10 @@
+# The deterministic extractor (doc 10, 7.4 and 12.3 L9): steps 1 and 2 of "How to extract" in
+# SKILL.md. Subscriptions are org-level, so the extractor takes no input and runs once per run.
+inputs: []
+calls:
+  - id: hooks
+    tool: ado.hooks.list_subscriptions
+    rows: $.items
+records:
+  from: hooks
+  map: ado__canonical/service-hook.map.yaml

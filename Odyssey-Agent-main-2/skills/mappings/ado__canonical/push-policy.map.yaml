@@ -1,0 +1,158 @@
+# One item of ado.policy.list_configurations -> canonical push_policy, once per entry of its
+# settings.scope (skill azure-devops/code.push-policy). Push policies restrict what a push may
+# contain: file size, path length, names, author email, secrets. Rules key on ADO's built-in
+# policy type ids; the scope and enforcement rules are policy.map.yaml's, which the DSL cannot
+# share between files.
+#
+# Tables: repositories (ado.git.list_repos items by id), wikis_by_repository (ado.wiki.list_wikis
+# items by repository id).
+# call: the list call's arguments ({project}).
+from: ado.policy.list_configurations
+to: canonical
+each: { path: $.settings.scope, as: scope }
+join:
+  repository: { table: repositories, key: $.scope.repositoryId }
+  wikis: { table: wikis_by_repository, key: $.scope.repositoryId, optional: true }
+signature: ado.policy:$.type_id
+rules:
+  # ---- where the policy applies ------------------------------------------------------------
+  - id: push_policy#scope_repository
+    match: { $.scope.repositoryId: { exists: true } }
+    emit:
+      scope: { kind: repository, project: $.repository.project_name, repository: $.repository.name }
+    continue: true
+    tests:
+      - input: { scope: { repositoryId: r-1 }, repository: { name: repo-a, project_name: project-a } }
+        emit: { scope: { kind: repository, project: project-a, repository: repo-a } }
+
+  # repositoryId null: every repository in the project (Appendix B).
+  - id: push_policy#scope_project
+    match: { $.scope.repositoryId: { exists: false } }
+    emit: { scope: { kind: project, project: $.call.project } }
+    continue: true
+    tests:
+      - input: { scope: { repositoryId: null }, call: { project: project-a } }
+        emit: { scope: { kind: project, project: project-a } }
+
+
+
+
+
+  # ---- how it is enforced ------------------------------------------------------------------
+  - id: push_policy#blocking
+    match: { is_enabled: true, is_blocking: true }
+    emit: { enforcement: blocking }
+    continue: true
+    tests:
+      - input: { is_enabled: true, is_blocking: true }
+        emit: { enforcement: blocking }
+      - input: { is_enabled: false, is_blocking: true }
+        matches: false
+
+  - id: push_policy#advisory
+    match: { is_enabled: true, is_blocking: false }
+    emit: { enforcement: advisory }
+    continue: true
+    tests:
+      - input: { is_enabled: true, is_blocking: false }
+        emit: { enforcement: advisory }
+      - input: { is_enabled: false, is_blocking: false }
+        matches: false
+
+  - id: push_policy#disabled
+    match: { is_enabled: false }
+    emit: { enforcement: disabled }
+    continue: true
+    tests:
+      - input: { is_enabled: false, is_blocking: true }
+        emit: { enforcement: disabled }
+
+  # ---- policies that are recorded but not migrated -----------------------------------------
+  - id: push_policy#deleted
+    match: { is_deleted: true }
+    lowering: gap
+    notes: ["deleted in ADO; recorded, not migrated"]
+    continue: true
+    tests:
+      - input: { is_deleted: true }
+        emit: {}
+
+  # ADO adds policies to a project wiki's hidden repository by itself; GitHub wikis have no
+  # rulesets. They belong to the knowledge domain (Appendix B).
+  - id: push_policy#project_wiki_repository
+    match: { $.wikis: { contains: { type: projectWiki } } }
+    lowering: gap
+    notes: ["applies to a project wiki's repository; GitHub wikis have no rulesets"]
+    continue: true
+    tests:
+      - input: { wikis: [ { type: projectWiki } ] }
+        emit: {}
+      - input: { wikis: [ { type: codeWiki } ] }
+        matches: false
+      - input: { wikis: null }
+        matches: false
+
+  # ---- push policies -----------------------------------------------------------------------
+  # File size restriction
+  - id: push_policy#file_size
+    match: { type_id: 2e26e725-8201-4edd-8bf5-978563c34a80 }
+    emit:
+      entity: push_policy
+      max_file_size_bytes: $.settings.maximumGitBlobSizeInBytes
+      max_file_size_uncompressed: $.settings.useUncompressedSize
+    lowering: native
+    tests:
+      - input:
+          type_id: 2e26e725-8201-4edd-8bf5-978563c34a80
+          settings: { maximumGitBlobSizeInBytes: 5242880, useUncompressedSize: true }
+        emit: { entity: push_policy, max_file_size_bytes: 5242880, max_file_size_uncompressed: true }
+
+  # The next three have no recorded example yet; if ADO names the setting differently the
+  # push_policy has no restriction and fails validation, so it is reported, not dropped.
+  # Path Length restriction
+  - id: push_policy#path_length
+    match: { type_id: 001a79cf-fda1-4c4e-9e7c-bac40ee5ead8 }
+    emit: { entity: push_policy, max_path_length: $.settings.maxPathLength }
+    lowering: native
+    tests:
+      - input: { type_id: 001a79cf-fda1-4c4e-9e7c-bac40ee5ead8, settings: { maxPathLength: 200 } }
+        emit: { entity: push_policy, max_path_length: 200 }
+
+  # File name restriction
+  - id: push_policy#file_name
+    match: { type_id: 51c78909-e838-41a2-9496-c647091e3c61 }
+    emit: { entity: push_policy, blocked_paths: $.settings.filenamePatterns }
+    lowering: native
+    tests:
+      - input: { type_id: 51c78909-e838-41a2-9496-c647091e3c61, settings: { filenamePatterns: ["*.ext"] } }
+        emit: { entity: push_policy, blocked_paths: ["*.ext"] }
+
+  # Commit author email validation
+  - id: push_policy#author_email
+    match: { type_id: 77ed4bd3-b063-4689-934a-175e4d0a78d7 }
+    emit: { entity: push_policy, author_email_patterns: $.settings.authorEmailPatterns }
+    lowering: native
+    tests:
+      - input:
+          type_id: 77ed4bd3-b063-4689-934a-175e4d0a78d7
+          settings: { authorEmailPatterns: ["*@example.invalid"] }
+        emit: { entity: push_policy, author_email_patterns: ["*@example.invalid"] }
+
+  # Reserved names restriction
+  - id: push_policy#reserved_names
+    match: { type_id: db2b9b4c-180d-4529-9701-01541d19f36b }
+    emit: { entity: push_policy, block_reserved_names: true }
+    lowering: native
+    tests:
+      - input: { type_id: db2b9b4c-180d-4529-9701-01541d19f36b }
+        emit: { entity: push_policy, block_reserved_names: true }
+
+  # Secrets scanning restriction (ADO lists two type ids under this name).
+  - id: push_policy#secrets_scanning
+    match:
+      type_id: { in: [ec003f37-8db0-4e10-992a-a2895045752c, 90f9629b-664b-4804-a560-dd79b0c628f8] }
+    emit: { entity: push_policy, block_secrets: true }
+    lowering: native
+    tests:
+      - input: { type_id: 90f9629b-664b-4804-a560-dd79b0c628f8 }
+        emit: { entity: push_policy, block_secrets: true }

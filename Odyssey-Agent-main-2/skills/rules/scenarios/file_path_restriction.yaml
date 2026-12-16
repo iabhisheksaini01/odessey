@@ -1,0 +1,23 @@
+# Doc 10, 11.3 (ADR-065): a restricted path is refused on push; any other path goes through.
+id: scenario:file_path_restriction
+version: 1
+title: A push adding a restricted path is refused; other paths go through
+applies_to: { github_feature: file_path_restriction }
+params:
+  restricted: glob_example($.feature.restricted_file_paths)
+setup:
+  - create_repo: {}
+  - apply_rule: {}
+cases:
+  - name: restricted_path_is_refused
+    proves: A commit that adds a path the rule restricts is refused.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: $.params.restricted, size_bytes: 16 }
+        expect: { outcome: refused }
+  - name: other_path_is_accepted
+    proves: A commit that adds an unrestricted path is accepted, so the rule is not too wide.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp-sandbox/allowed.txt, size_bytes: 16 }
+        expect: { outcome: accepted }
+teardown:
+  - delete_repo: {}

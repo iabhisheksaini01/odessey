@@ -1,0 +1,18 @@
+# ado.core.get_project -> canonical project (skill azure-devops/project.project).
+from: ado.core.get_project
+to: canonical
+signature: ado.core.project
+rules:
+  - id: project#project
+    emit:
+      entity: project
+      name: $.name
+      visibility: $.visibility
+      process: $.process_template
+    lowering: native
+    tests:
+      - input: { name: project-a, visibility: private, process_template: Agile }
+        emit: { entity: project, name: project-a, visibility: private, process: Agile }
+      # An inherited process keeps the name the organization gave it.
+      - input: { name: project-b, visibility: public, process_template: Custom Agile }
+        emit: { entity: project, name: project-b, visibility: public, process: Custom Agile }

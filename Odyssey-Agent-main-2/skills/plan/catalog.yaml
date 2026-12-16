@@ -1,0 +1,150 @@
+# What people see next to the platform's data (ADR-079): the name of each execution level, what
+# each reconcile class means, and what each decision's options do. The UI shows these as they
+# are; a decision's own question carries its reasons and evidence. A decision kind is matched by
+# the longest prefix of the decision id.
+
+levels:
+  0:
+    name: Organization settings
+    text: "Settings of the GitHub organization itself."
+  1:
+    name: Organization properties
+    text: "Custom properties the repositories are tagged with."
+  2:
+    name: Teams and people
+    text: "Teams, team members and invitations."
+  3:
+    name: Repositories
+    text: "Repositories with their history, branches, tags and settings."
+  4:
+    name: Team access
+    text: "Which team may do what on each repository."
+  5:
+    name: Branch and push rules
+    text: "Rulesets that carry the branch policies."
+  6:
+    name: Commit authors
+    text: "Mannequins claimed by the people they stand for."
+  7:
+    name: Boards
+    text: "Work items as issues."
+  8:
+    name: Wikis
+    text: "Project wikis as repository wikis."
+  9:
+    name: Webhooks
+    text: "Webhooks that replace service hooks, created inactive."
+  10:
+    name: Pipelines
+    text: "Pipelines moved to GitHub Actions."
+  11:
+    name: Decommission
+    text: "The source made read-only after cutover."
+
+classifications:
+  absent:
+    name: Create
+    text: "Nothing on GitHub has this name; the plan creates it."
+  identical:
+    name: Already there
+    text: "GitHub already holds exactly this; nothing is written."
+  equivalent:
+    name: Already there
+    text: "GitHub holds the same thing written another way; nothing is written."
+  drift:
+    name: Changed on GitHub
+    text: "This platform made it, and someone changed it since; a person chooses."
+  conflict:
+    name: Name taken on GitHub
+    text: "Something else on GitHub has this name; a person chooses."
+
+decisions:
+  - prefix: "dec:discover:"
+    title: A read failed
+    options:
+      retry: Read it again.
+      exclude: Go on without it; the plan names what was not read.
+  - prefix: "dec:unknown:"
+    title: Something the skills do not know
+    options:
+      confirm: Accept what the investigator found and plan with it.
+      reject: Leave it out of the plan.
+  - prefix: "dec:mapping:"
+    title: A mapping for an unmapped setting
+    options:
+      approve: Use the proposed mapping in this run.
+      reject: Leave the setting unmapped; the plan notes it.
+  - prefix: "dec:identity:"
+    title: A person's GitHub account
+    options:
+      accept: Use the GitHub account the Identity Agent proposes.
+      invite: Invite the person to the organization by email.
+      outside_collaborator: Give the guest access to their repositories only, outside the organization.
+      exclude: Do not bring this person over.
+  - prefix: "dec:defer:"
+    title: A rule still waits for the sandbox
+    options:
+      defer: Seal the plan without it; it is added once validated.
+      hold: Wait for the rule before the plan is sealed.
+  - prefix: "dec:access:"
+    title: Someone would get more access on GitHub
+    options:
+      downgrade: Give the nearest GitHub role that does not grant more than Azure DevOps did.
+      accept_admin: Grant the wider role, as decided by a person.
+  - prefix: "dec:constraint:"
+    title: A hard stop of the target
+    options:
+      accept: Go on, knowing the constraint.
+      stop: Stop the run.
+  - prefix: "dec:topology:project:"
+    title: Where one project goes
+    options:
+      include: Move the project with the others.
+      exclude: Leave the project out of this run.
+      own_org: Give the project a GitHub organization of its own.
+  - prefix: "dec:topology"
+    title: How projects map to GitHub organizations
+    options:
+      A: One GitHub organization. Each project becomes a custom property, a parent team and an org-level Project.
+      B: One GitHub organization per project, for projects that share nothing.
+      C: Hybrid. Shared projects go to one organization; isolated ones get their own.
+  - prefix: "dec:foundation"
+    title: Prepare the target organization
+    options:
+      apply: Make the listed changes to the GitHub organization now.
+      skip: Leave the organization as it is.
+  - prefix: "dec:domains:skip:"
+    title: A part of the organization the plan would skip
+    options:
+      keep: Keep it in the run.
+      skip: Skip it.
+  - prefix: "dec:domains"
+    title: How work items are organized
+    options:
+      approve: Use the hierarchy the plan proposes.
+      catalog: Use the catalog's default hierarchy.
+  - prefix: "dec:scope"
+    title: Choose what moves
+    options:
+      all: Move everything the plan holds.
+      selected: Move what is ticked in the scope list; the rest stays behind.
+  - prefix: "dec:snapshot"
+    title: Bulk read jobs
+    options:
+      approve: Run the listed bulk read jobs.
+      skip: Read without them.
+  - prefix: "dec:exec:"
+    title: A write failed
+    options:
+      retry: Run the write again.
+      skip: Skip it, and what needs it.
+      escalate: Hand it to a person outside this run; what needs it waits.
+  # The entity's skill names its own conflict and source options; these cover a drift.
+  - prefix: "dec:reconcile:"
+    title: An object already on GitHub
+    options:
+      reapply: Write the planned version over the change made on GitHub.
+      adopt: Keep the version on GitHub and manage it from now on.
+  - prefix: "dec:source:"
+    title: How a source object moves
+    options: {}

@@ -1,0 +1,21 @@
+# One item of ado.wiki.list_pages -> canonical wiki_page (skill azure-devops/knowledge.wiki-page).
+# The inventory the move is checked against (page count, tree, files); the text moves as files.
+#
+# call: the list call's arguments ({project}).
+from: ado.wiki.list_pages
+to: canonical
+signature: ado.wiki.page
+rules:
+  - id: wiki_page#page
+    emit:
+      entity: wiki_page
+      project: $.call.project
+      wiki: $.wiki_name
+      path: $.path
+      order: $.order
+      file: $.git_item_path
+      has_children: $.is_parent_page
+    lowering: native
+    tests:
+      - input: { wiki_name: wiki-a, path: /page-a, order: 1, git_item_path: /page-a.md, is_parent_page: true, call: { project: project-a } }
+        emit: { entity: wiki_page, project: project-a, wiki: wiki-a, path: /page-a, order: 1, file: /page-a.md, has_children: true }

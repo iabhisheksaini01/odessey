@@ -1,0 +1,142 @@
+{
+  "$defs": {
+    "Domain": {
+      "enum": [
+        "identity",
+        "governance",
+        "access",
+        "project",
+        "code",
+        "cicd",
+        "work-tracking",
+        "packages",
+        "knowledge",
+        "quality",
+        "integrations",
+        "user-settings"
+      ],
+      "title": "Domain",
+      "type": "string"
+    },
+    "GroupCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/SourceAccess"
+        },
+        "canonical": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Canonical",
+          "type": "array"
+        },
+        "domain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Domain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "handling": {
+          "$ref": "#/$defs/Handling"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "handling",
+        "access"
+      ],
+      "title": "GroupCoverage",
+      "type": "object"
+    },
+    "Handling": {
+      "enum": [
+        "entity",
+        "evidence",
+        "bulk",
+        "gei",
+        "not_needed",
+        "gap"
+      ],
+      "title": "Handling",
+      "type": "string"
+    },
+    "SourceAccess": {
+      "enum": [
+        "none",
+        "read",
+        "read_and_cutover"
+      ],
+      "title": "SourceAccess",
+      "type": "string"
+    }
+  },
+  "$id": "urn:urmp:schema:skill.api_coverage",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "minLength": 1,
+      "title": "Api Version",
+      "type": "string"
+    },
+    "areas": {
+      "patternProperties": {
+        "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/GroupCoverage"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "title": "Areas",
+      "type": "object"
+    },
+    "derived": {
+      "additionalProperties": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Derived",
+      "type": "object"
+    },
+    "provider": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Provider",
+      "type": "string"
+    }
+  },
+  "required": [
+    "provider",
+    "api_version",
+    "derived",
+    "areas"
+  ],
+  "title": "ApiCoverage",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

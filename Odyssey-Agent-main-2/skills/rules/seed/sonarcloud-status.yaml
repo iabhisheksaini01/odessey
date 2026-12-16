@@ -1,0 +1,15 @@
+# Doc 10, 11.4 seed rule: an ADO status policy from SonarCloud's quality gate as GitHub's
+# required check "SonarCloud Code Analysis". Precondition: the SonarCloud app is installed and
+# the project bound; the sandbox proves the rule blocks, not that SonarCloud reports.
+rule_id: rule:seed.sonarcloud-status
+kind: mapping
+source_signature: ado.policy.status:sonarcloud/quality-gate
+lowering: native
+emit:
+  proposed_ir:
+    entity: policy
+    rule: { kind: required_check, name: SonarCloud Code Analysis, producer: sonarcloud }
+  github_lowering:
+    ruleset_rule: required_status_checks
+    level: repository
+    target: repositories in the item's scope

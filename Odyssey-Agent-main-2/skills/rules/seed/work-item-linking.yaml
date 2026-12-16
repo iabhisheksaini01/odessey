@@ -1,0 +1,14 @@
+# Doc 10, 11.4 seed rule: ADO's "Work item linking" policy as a required check reported by the
+# AB# link check (emulated: GitHub has no work item link rule).
+rule_id: rule:seed.work-item-linking
+kind: mapping
+source_signature: ado.policy:40e92b44-2fe1-4dd6-b3d8-74a9c21d0c6e
+lowering: emulated
+emit:
+  proposed_ir:
+    entity: policy
+    rule: { kind: work_item_link }
+  github_lowering:
+    ruleset_rule: required_status_checks
+    level: repository
+    target: repositories in the item's scope

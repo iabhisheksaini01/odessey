@@ -1,0 +1,6 @@
+read:
+  - name: github.orgs.list_invitations
+# The plan's writes (doc 10, 10.3; ADR-059): dry-run in 10.3, run once approved.
+execute:
+  - name: github.orgs.invite
+  - name: github.orgs.cancel_invitation

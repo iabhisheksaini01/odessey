@@ -1,0 +1,53 @@
+# One item of ado.graph.list_users -> canonical identity (skill azure-devops/identity.user).
+from: ado.graph.list_users
+to: canonical
+signature: ado.graph.user
+rules:
+  - id: user#member
+    match: { $.meta_type: member }
+    emit: { kind: member }
+    continue: true
+    tests:
+      - input: { meta_type: member }
+        emit: { kind: member }
+
+  - id: user#guest
+    match: { $.meta_type: guest }
+    emit: { kind: guest }
+    continue: true
+    tests:
+      - input: { meta_type: guest }
+        emit: { kind: guest }
+
+  # The directory does not say; a human decides, nothing guesses.
+  - id: user#unknown
+    match: { $.meta_type: null }
+    emit: { kind: unknown }
+    notes: ["the directory does not say whether this account is a member or a guest"]
+    continue: true
+    tests:
+      - input: { meta_type: null }
+        emit: { kind: unknown }
+      - input: { meta_type: member }
+        matches: false
+
+  - id: user#entra
+    match: { $.origin: aad }
+    emit: { directory_id: $.origin_id }
+    continue: true
+    tests:
+      - input: { origin: aad, origin_id: id-1 }
+        emit: { directory_id: id-1 }
+      - input: { origin: msa, origin_id: id-2 }
+        matches: false
+
+  - id: user#identity
+    emit:
+      entity: identity
+      display_name: $.display_name
+      principal_name: $.principal_name
+      email: $.mail_address
+    lowering: native
+    tests:
+      - input: { display_name: User A, principal_name: a@example.invalid, mail_address: a@example.invalid }
+        emit: { entity: identity, display_name: User A, principal_name: a@example.invalid, email: a@example.invalid }

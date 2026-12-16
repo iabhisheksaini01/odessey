@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.tag",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "entity": {
+      "const": "tag",
+      "default": "tag",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "project": {
+      "minLength": 1,
+      "title": "Project",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "project",
+    "name"
+  ],
+  "title": "Tag",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

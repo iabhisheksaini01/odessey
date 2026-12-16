@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.wiki_page",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "entity": {
+      "const": "wiki_page",
+      "default": "wiki_page",
+      "title": "Entity",
+      "type": "string"
+    },
+    "file": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "File"
+    },
+    "has_children": {
+      "title": "Has Children",
+      "type": "boolean"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "order": {
+      "minimum": 0,
+      "title": "Order",
+      "type": "integer"
+    },
+    "path": {
+      "minLength": 1,
+      "title": "Path",
+      "type": "string"
+    },
+    "project": {
+      "minLength": 1,
+      "title": "Project",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "wiki": {
+      "minLength": 1,
+      "title": "Wiki",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "project",
+    "wiki",
+    "path",
+    "order",
+    "has_children"
+  ],
+  "title": "WikiPage",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

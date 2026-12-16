@@ -1,0 +1,137 @@
+# Discovery domains of an Azure DevOps organization (doc 10, 7.2; ADR-045). Domains of one order
+# run in parallel, orders one after another; a domain runs after the domains it depends on.
+#
+# entities: what a full discovery covers, each with the API groups (api-coverage.yaml) it
+# reads. A source group is an entity, bulk or evidence group of the same domain, and every
+# entity group in api-coverage.yaml is read by some entity here (tests/unit/test_domain_catalog.py).
+# An entity is covered once the pack has a skill named {domain}.{entity}.
+#
+# The Org Supervisor may propose another hierarchy or skips; a human approves both.
+domains:
+  identity:
+    order: 1
+    entities:
+      # Guests are users whose origin or license marks them as guests, not a separate entity.
+      user: [graph/users, graph/service-principals]
+      # Authors on commits who have no account in the organization (doc 10, 8.3).
+      commit-author: [git/commits]
+      group: [graph/groups]
+      membership: [graph/memberships]
+      entitlement: [memberentitlementmanagement/user-entitlements, memberentitlementmanagement/service-principal-entitlements]
+
+  governance:
+    order: 1
+    entities:
+      extension: [extensionmanagement/installed-extensions]
+      advanced-security: [advancedsecurity/org-enablement, advancedsecurity/project-enablement, advancedsecurity/repo-enablement]
+      audit-stream: [audit/streams]
+      audit-log: [audit/audit-log, audit/download-log]
+      notification-settings: [notification/settings]
+      # Org policies such as "allow public projects" have no REST group: an operator answers
+      # them as checklist items (ADR-049).
+      org-policies: []
+
+  access:
+    order: 2
+    # Access control entries name identity descriptors, which the identity domain resolves.
+    depends_on: [identity]
+    entities:
+      acl: [security/access-control-lists, security/security-namespaces]
+      # The namespace root's entries, for every repository (doc 10, 8.4).
+      org-acl: [security/access-control-lists, security/security-namespaces]
+
+  project:
+    order: 2
+    entities:
+      project: [core/projects]
+      team: [core/teams]
+      team-settings: [work/teamsettings, work/iterations, work/teamfieldvalues]
+      area-path: [wit/classification-nodes]
+      iteration: [wit/classification-nodes]
+
+  code:
+    order: 3
+    depends_on: [project]
+    # Commits, tags and pull request history move with GEI, as part of the repository.
+    entities:
+      repo: [git/repositories, git/forks]
+      ref: [git/refs]
+      pr: [git/pull-requests]
+      repo-policy: [policy/configurations]
+      push-policy: [policy/configurations]
+      repo-settings: [policy/configurations]
+      submodule: [git/items]
+
+  cicd:
+    order: 3
+    depends_on: [project]
+    entities:
+      pipeline: [build/definitions, pipelines/pipelines, build/folders, build/templates, release/definitions, release/folders]
+      build-settings: [build/general-settings, build/settings, build/retention]
+      variable-group: [distributedtask/variablegroups]
+      secure-file: [distributedtask/securefiles]
+      service-connection: [serviceendpoint/endpoints]
+      environment: [environments/environments, environments/kubernetes, environments/vmresource]
+      check: [approvalsandchecks/check-configurations]
+      pipeline-permission: [approvalsandchecks/pipeline-permissions, build/authorizedresources, securityroles/roleassignments]
+      agent-pool: [distributedtask/pools, distributedtask/queues, distributedtask/agents, distributedtask/elasticpools, distributedtask/poolpermissions]
+      deployment-group: [distributedtask/deploymentgroups, distributedtask/targets]
+      task-group: [distributedtask/taskgroups]
+
+  work-tracking:
+    order: 3
+    depends_on: [project]
+    entities:
+      process: [core/processes, processes/processes, processes/behaviors, processes/work-item-types-behaviors]
+      work-item-type: [processes/work-item-types, wit/work-item-types]
+      field: [processes/fields, wit/fields, processes/lists]
+      state: [processes/states]
+      rule: [processes/rules]
+      # Read in bulk: a snapshot job, never through a model (ADR-044).
+      work-item: [wit/work-items, wit/comments, wit/attachments, wit/revisions, wit/updates]
+      query: [wit/queries]
+      tag: [wit/tags]
+      template: [wit/templates]
+      board: [work/boards, work/columns, work/rows, work/taskboard-columns]
+      delivery-plan: [work/plans]
+
+  packages:
+    order: 3
+    depends_on: [project]
+    entities:
+      # Upstream sources are part of a feed's definition.
+      feed: [artifacts/feed-management]
+      package: [artifacts/artifact-details, artifactspackagetypes/npm, artifactspackagetypes/nuget, artifactspackagetypes/maven]
+
+  knowledge:
+    order: 3
+    depends_on: [project]
+    entities:
+      # Project wikis and code wikis; a code wiki's content is its Git repository.
+      wiki: [wiki/wikis]
+      wiki-page: [wiki/pages, wiki/attachments]
+
+  quality:
+    order: 3
+    depends_on: [project]
+    entities:
+      test-plan: [testplan/test-plans, testplan/configurations, testplan/variables]
+      test-suite: [testplan/test-suites, testplan/suite-test-case, testplan/test-point]
+      test-case: [testplan/test-cases]
+      test-result: [test/runs, test/results]
+
+  integrations:
+    order: 4
+    depends_on: [project]
+    entities:
+      service-hook: [hooks/subscriptions]
+      github-connection: [wit/github-connections]
+      # Read per user; a caller the token admin API refuses gets a checklist item instead.
+      pat: [tokenadmin/personal-access-tokens]
+
+  user-settings:
+    order: 4
+    depends_on: [identity]
+    entities:
+      notification-subscription: [notification/subscriptions, notification/subscribers]
+      favorite: [favorite/favorites]

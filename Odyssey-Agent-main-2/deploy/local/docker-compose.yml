@@ -1,0 +1,137 @@
+name: urmp
+
+x-temporal-db-env: &temporal-db-env
+  SQL_PLUGIN: postgres12
+  SQL_HOST: postgres
+  SQL_PORT: "5432"
+  SQL_USER: temporal
+  SQL_PASSWORD: ${TEMPORAL_DB_PASSWORD:?set in deploy/local/.env}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16-trixie
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in deploy/local/.env}
+      URMP_DB_PASSWORD: ${URMP_DB_PASSWORD:?set in deploy/local/.env}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:?set in deploy/local/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  temporal-schema:
+    image: temporalio/admin-tools:1.32.2
+    restart: "no"
+    environment: *temporal-db-env
+    volumes:
+      - ./temporal/setup-schema.sh:/setup-schema.sh:ro
+    entrypoint: ["sh", "/setup-schema.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  temporal:
+    image: temporalio/server:1.32.2
+    # Temporal 1.32 renders its built-in config template from these variables.
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?set in deploy/local/.env}
+      BIND_ON_IP: 0.0.0.0
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig.yaml
+    volumes:
+      - ./temporal/dynamicconfig.yaml:/etc/temporal/dynamicconfig.yaml:ro
+    ports: ["127.0.0.1:7233:7233"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7243/api/v1/system-info"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      temporal-schema: { condition: service_completed_successfully }
+
+  temporal-namespace:
+    image: temporalio/admin-tools:1.32.2
+    restart: "no"
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        temporal operator namespace describe --namespace urmp >/dev/null 2>&1
+        || temporal operator namespace create --namespace urmp --retention 72h
+    depends_on:
+      temporal: { condition: service_healthy }
+
+  temporal-ui:
+    image: temporalio/ui:2.58.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_DEFAULT_NAMESPACE: urmp
+    ports: ["127.0.0.1:8233:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      temporal-namespace: { condition: service_completed_successfully }
+
+  redis:
+    image: redis:8.12.0
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set in deploy/local/.env}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "sh", "-c", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible store for local development; AWS S3 in deployed environments (ADR-006).
+  object-store:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:?set in deploy/local/.env}
+      RUSTFS_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:?set in deploy/local/.env}
+    volumes:
+      - object-store-data:/data
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports: ["127.0.0.1:16686:16686"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:16686/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    volumes:
+      - ./otel/collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318", "127.0.0.1:13133:13133"]
+    depends_on:
+      jaeger: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  object-store-data:

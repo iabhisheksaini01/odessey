@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.work_item_field",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "custom": {
+      "default": false,
+      "title": "Custom",
+      "type": "boolean"
+    },
+    "entity": {
+      "const": "work_item_field",
+      "default": "work_item_field",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "identity": {
+      "default": false,
+      "title": "Identity",
+      "type": "boolean"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "picklist": {
+      "default": false,
+      "title": "Picklist",
+      "type": "boolean"
+    },
+    "read_only": {
+      "default": false,
+      "title": "Read Only",
+      "type": "boolean"
+    },
+    "reference_name": {
+      "minLength": 1,
+      "title": "Reference Name",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "type": {
+      "minLength": 1,
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "name",
+    "reference_name",
+    "type"
+  ],
+  "title": "WorkItemField",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

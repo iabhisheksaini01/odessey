@@ -1,0 +1,29 @@
+# Rate budgets per provider credential (doc 10, 2.5; ADR-014). Budgets are kept in Redis and
+# corrected from response headers; the header names are known to the code, not configured here.
+# A request short of the gateway's own budget or a concurrency slot waits up to this long for it
+# before RATE_LIMITED (ADR-041). It stays well below the control worker's 60-second gateway
+# timeout, since a tool may make many requests.
+budget_wait_seconds: 10
+ado:
+  # ADO allows about 200 TSTUs per identity in a sliding 5-minute window. A request's TSTU cost
+  # is not known in advance, so endpoint class weights stand in for it, with headroom below 200.
+  global_tstu:
+    window_seconds: 300
+    budget: 180
+  park_default_seconds: 60
+  endpoint_classes:
+    ado.rest.read:  { weight: 1, concurrency: 8 }
+    ado.analytics:  { weight: 5, concurrency: 2 }
+    ado.rest.write: { weight: 2, concurrency: 2 }
+
+github:
+  # The primary limit is read from x-ratelimit-* headers per resource (core, graphql), so it
+  # needs no budget here. GraphQL cost is corrected from the same headers after each call.
+  secondary:
+    max_concurrency: 10
+    content_create_per_minute: 60
+    park_default_seconds: 60
+  endpoint_classes:
+    github.rest.read:  { resource: core }
+    github.graphql:    { resource: graphql }
+    github.rest.write: { resource: core, counts_as_content_create: true, reads_as: github.rest.read }

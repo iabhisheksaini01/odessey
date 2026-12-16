@@ -1,0 +1,28 @@
+# The deterministic extractor (doc 10, 7.1 and 7.3): steps 1 and 2 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: aces
+    tool: ado.security.list_git_acls
+    args: { project: $.project }
+    rows: $.items
+  - id: subjects
+    tool: ado.security.list_git_acl_subjects
+    args: { project: $.project }
+    rows: $.items
+  - id: repos
+    tool: ado.git.list_repos
+    args: { project: $.project }
+    rows: $.items
+tables:
+  subjects:
+    from: subjects
+    key: $.subject_key
+    unique: true
+    principal: { kind: $.kind, scope: $.scope, source_id: $.source_id }
+  repositories: { from: repos, key: $.id, unique: true }
+records:
+  from: aces
+  map: ado__canonical/acl.map.yaml
+  # A deleted repository is not migrated; its kept ACL is left out (SKILL.md, Gotchas).
+  where:
+    $.deleted_repository: false

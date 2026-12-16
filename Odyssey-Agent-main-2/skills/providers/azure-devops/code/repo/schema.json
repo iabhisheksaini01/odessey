@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urmp:skills/azure-devops/code.repo",
+  "version": "0.4.0",
+  "$defs": {
+    "Repository": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "entity": {
+          "const": "repository",
+          "default": "repository",
+          "title": "Entity",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "project": {
+          "minLength": 1,
+          "title": "Project",
+          "type": "string"
+        },
+        "purpose": {
+          "$ref": "#/$defs/RepositoryPurpose",
+          "default": "code"
+        },
+        "default_branch": {
+          "anyOf": [
+            {
+              "pattern": "^refs/(heads|tags)/[^*\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default Branch"
+        },
+        "is_disabled": {
+          "default": false,
+          "title": "Is Disabled",
+          "type": "boolean"
+        },
+        "is_fork": {
+          "default": false,
+          "title": "Is Fork",
+          "type": "boolean"
+        },
+        "uses_lfs": {
+          "default": false,
+          "title": "Uses Lfs",
+          "type": "boolean"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "name",
+        "project",
+        "size_bytes"
+      ],
+      "title": "Repository",
+      "type": "object"
+    },
+    "RepositoryPurpose": {
+      "enum": [
+        "code",
+        "project_wiki"
+      ],
+      "title": "RepositoryPurpose",
+      "type": "string"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/Repository"
+      },
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "records"
+  ],
+  "title": "SkillOutput[Repository]",
+  "type": "object"
+}

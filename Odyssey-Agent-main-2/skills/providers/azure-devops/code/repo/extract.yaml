@@ -1,0 +1,24 @@
+# The deterministic extractor (doc 10, 7.1): steps 1, 3 and 4 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: repos
+    tool: ado.git.list_repos
+    args: { project: $.project }
+    rows: $.items
+    # Past volume.inline_max the snapshot job reads the same items (ADR-044).
+    bulk: bulk.code.repos.snapshot
+  - id: wikis
+    tool: ado.wiki.list_wikis
+    args: { project: $.project }
+    rows: $.items
+  # Whether each repository keeps files in Git LFS (doc 10, 12.3; ADR-070).
+  - id: lfs
+    tool: ado.git.list_lfs_usage
+    args: { project: $.project }
+    rows: $.items
+tables:
+  wikis_by_repository: { from: wikis, key: $.repository_id }
+  lfs_by_repository: { from: lfs, key: $.repository_id, unique: true }
+records:
+  from: repos
+  map: ado__canonical/repo.map.yaml

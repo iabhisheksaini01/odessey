@@ -1,0 +1,30 @@
+# One item of ado.security.list_git_root_acl -> canonical access_control_entry on the
+# organization (skill azure-devops/access.org-acl). ADO's Git action names become canonical
+# permissions as in acl.map.yaml (the DSL cannot share rules between files).
+#
+# Tables: subjects (principal references by entry id).
+from: ado.security.list_git_root_acl
+to: canonical
+signature: ado.security.git_root_ace
+rules:
+  - id: org_acl#entry
+    emit:
+      entity: access_control_entry
+      resource: { kind: org }
+      subject: lookup('subjects', $.ace_id)
+      allow: >-
+        bits($.allow, 'Administer:administer', 'GenericRead:read', 'GenericContribute:contribute', 'ForcePush:force_push', 'CreateBranch:create_branch', 'CreateTag:create_tag', 'ManageNote:manage_notes', 'PolicyExempt:bypass_policies', 'CreateRepository:create_repository', 'DeleteRepository:delete_repository', 'RenameRepository:rename_repository', 'EditPolicies:manage_policies', 'RemoveOthersLocks:remove_others_locks', 'ManagePermissions:manage_permissions', 'PullRequestContribute:contribute_to_pull_requests', 'PullRequestBypassPolicy:bypass_pull_request_policies', 'ViewAdvSecAlerts:view_security_alerts', 'DismissAdvSecAlerts:dismiss_security_alerts', 'ManageAdvSecScanning:manage_security_scanning', 'ManageEnterpriseLiveMigrations:manage_live_migrations', 'PullRequestBypassReviewer:bypass_pull_request_reviewers')
+      deny: >-
+        bits($.deny, 'Administer:administer', 'GenericRead:read', 'GenericContribute:contribute', 'ForcePush:force_push', 'CreateBranch:create_branch', 'CreateTag:create_tag', 'ManageNote:manage_notes', 'PolicyExempt:bypass_policies', 'CreateRepository:create_repository', 'DeleteRepository:delete_repository', 'RenameRepository:rename_repository', 'EditPolicies:manage_policies', 'RemoveOthersLocks:remove_others_locks', 'ManagePermissions:manage_permissions', 'PullRequestContribute:contribute_to_pull_requests', 'PullRequestBypassPolicy:bypass_pull_request_policies', 'ViewAdvSecAlerts:view_security_alerts', 'DismissAdvSecAlerts:dismiss_security_alerts', 'ManageAdvSecScanning:manage_security_scanning', 'ManageEnterpriseLiveMigrations:manage_live_migrations', 'PullRequestBypassReviewer:bypass_pull_request_reviewers')
+    lowering: native
+    tests:
+      - input: { ace_id: k-1, allow: { GenericRead: true, Administer: true }, deny: {} }
+        tables:
+          subjects:
+            k-1: { kind: group, id: group-a }
+        emit:
+          entity: access_control_entry
+          resource: { kind: org }
+          subject: { kind: group, id: group-a }
+          allow: [administer, read]
+          deny: []

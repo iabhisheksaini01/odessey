@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "CallerContext": {
+      "additionalProperties": false,
+      "properties": {
+        "dry_run": {
+          "default": false,
+          "title": "Dry Run",
+          "type": "boolean"
+        },
+        "manifest_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manifest Hash"
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "pattern": "^op:run_[0-9a-z]+:[0-9a-f]{16}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operation Id"
+        },
+        "principal": {
+          "pattern": "^(agent|worker|sandbox|service|human):[a-z0-9][a-z0-9_.-]*$",
+          "title": "Principal",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "rerun_failed": {
+          "default": false,
+          "title": "Rerun Failed",
+          "type": "boolean"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "run_id": {
+          "pattern": "^run_[0-9a-z]+$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skill"
+        },
+        "tenant": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Tenant",
+          "type": "string"
+        },
+        "tool_allowlist_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Allowlist Hash"
+        }
+      },
+      "required": [
+        "run_id",
+        "tenant",
+        "principal",
+        "role"
+      ],
+      "title": "CallerContext",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "Role": {
+      "enum": [
+        "read",
+        "execute",
+        "bulk",
+        "admin"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "$id": "urn:urmp:schema:envelope.tool_call",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "args": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Args",
+      "type": "object"
+    },
+    "caller": {
+      "$ref": "#/$defs/CallerContext"
+    },
+    "tool": {
+      "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)+$",
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tool",
+    "args",
+    "caller"
+  ],
+  "title": "ToolCall",
+  "type": "object",
+  "x-urmp-schema-version": "1.1.0"
+}

@@ -1,0 +1,8 @@
+# Doc 10, 11.4 seed rule: a ruleset naming bypass teams is created after those teams. An order
+# rule for the planner; the sandbox has nothing to show for it.
+rule_id: rule:seed.dag-ruleset-after-bypass-teams
+kind: dag
+source_signature: dag:ruleset.bypass.team
+lowering: native
+emit:
+  edge: { from: code.team, to: code.ruleset, when: bypass_teams }

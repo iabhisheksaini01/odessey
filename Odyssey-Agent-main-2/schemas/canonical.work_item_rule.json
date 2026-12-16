@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.work_item_rule",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Actions",
+      "type": "array"
+    },
+    "conditions": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Conditions",
+      "type": "array"
+    },
+    "customization": {
+      "enum": [
+        "system",
+        "inherited",
+        "custom"
+      ],
+      "title": "Customization",
+      "type": "string"
+    },
+    "disabled": {
+      "default": false,
+      "title": "Disabled",
+      "type": "boolean"
+    },
+    "entity": {
+      "const": "work_item_rule",
+      "default": "work_item_rule",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "process": {
+      "minLength": 1,
+      "title": "Process",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "work_item_type": {
+      "minLength": 1,
+      "title": "Work Item Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "process",
+    "work_item_type",
+    "customization"
+  ],
+  "title": "WorkItemRule",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

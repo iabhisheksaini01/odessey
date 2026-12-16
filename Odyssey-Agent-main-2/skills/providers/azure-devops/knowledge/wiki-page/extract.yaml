@@ -1,0 +1,10 @@
+# The deterministic extractor (doc 10, 7.1): steps 1 and 2 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: pages
+    tool: ado.wiki.list_pages
+    args: { project: $.project }
+    rows: $.items
+records:
+  from: pages
+  map: ado__canonical/wiki-page.map.yaml

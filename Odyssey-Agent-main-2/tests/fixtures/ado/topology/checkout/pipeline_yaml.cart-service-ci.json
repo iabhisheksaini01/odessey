@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/Checkout/_apis/git/repositories/04edf888-0af4-50a9-99bd-4ae36e13c7c4/items",
+    "params": {
+      "api-version": "7.1",
+      "path": "/azure-pipelines.yml",
+      "includeContent": "true",
+      "versionDescriptor.version": "main",
+      "versionDescriptor.versionType": "branch"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8; api-version=7.1"
+  },
+  "body": {
+    "objectId": "64b32c2a6beb97353138af54bb15f124a27430cc",
+    "gitObjectType": "blob",
+    "commitId": "03d901b49b3ff9b2bbc6f20143414085b09a338d",
+    "path": "/azure-pipelines.yml",
+    "content": "# Multi-stage pipeline (tests: template repo, variable group, environments, self-hosted pool)\ntrigger:\n  branches: { include: [ main, release/* ] }\nresources:\n  repositories:\n    - repository: templates\n      type: git\n      name: Platform/pipeline-templates\npool: { name: aks-agents }\nvariables:\n  - group: vg-cart-common\nstages:\n  - stage: Build\n    jobs:\n      - job: build\n        steps:\n          - template: templates/build.yml@templates\n          - task: SonarCloudPrepare@1        # marketplace task (tests: extension/unknown task mapping)\n            inputs:\n              SonarCloud: sc-sonarcloud-generic\n              organization: contoso-poc\n              scannerMode: CLI\n  - stage: Dev\n    dependsOn: Build\n    jobs:\n      - template: templates/deploy.yml@templates\n        parameters: { environment: cart-dev }\n  - stage: Prod\n    dependsOn: Dev\n    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))\n    jobs:\n      - template: templates/deploy.yml@templates\n        parameters: { environment: cart-prod }\n",
+    "url": "https://dev.azure.com/contoso-source/8660bd02-4814-59b1-837b-da4fe2568452/_apis/git/repositories/04edf888-0af4-50a9-99bd-4ae36e13c7c4/items?path=%2Fazure-pipelines.yml&versionType=Branch&version=main&versionOptions=None",
+    "_links": {
+      "self": {
+        "href": "https://dev.azure.com/contoso-source/8660bd02-4814-59b1-837b-da4fe2568452/_apis/git/repositories/04edf888-0af4-50a9-99bd-4ae36e13c7c4/items?path=%2Fazure-pipelines.yml&versionType=Branch&version=main&versionOptions=None"
+      },
+      "repository": {
+        "href": "https://dev.azure.com/contoso-source/8660bd02-4814-59b1-837b-da4fe2568452/_apis/git/repositories/04edf888-0af4-50a9-99bd-4ae36e13c7c4"
+      },
+      "blob": {
+        "href": "https://dev.azure.com/contoso-source/8660bd02-4814-59b1-837b-da4fe2568452/_apis/git/repositories/04edf888-0af4-50a9-99bd-4ae36e13c7c4/blobs/64b32c2a6beb97353138af54bb15f124a27430cc"
+      }
+    }
+  }
+}

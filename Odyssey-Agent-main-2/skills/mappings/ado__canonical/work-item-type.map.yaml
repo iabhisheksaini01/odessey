@@ -1,0 +1,38 @@
+# One item of ado.wit.list_work_item_types -> canonical work_item_type (skill
+# azure-devops/work-tracking.work-item-type; doc 10, 12.3; ADR-069).
+from: ado.wit.list_work_item_types
+to: canonical
+signature: ado.wit.work_item_type
+rules:
+  - id: work_item_type#type
+    emit:
+      entity: work_item_type
+      project: $.call.project
+      name: $.name
+      reference_name: $.reference_name
+      category: $.category
+      color: $.color
+      icon: $.icon
+      disabled: $.disabled
+      states: $.states
+    lowering: native
+    tests:
+      - input:
+          call: { project: project-a }
+          name: Bug
+          reference_name: Microsoft.VSTS.WorkItemTypes.Bug
+          category: standard
+          color: CC293D
+          icon: icon_insect
+          disabled: false
+          states: [ { name: New, category: Proposed, color: b2b2b2 } ]
+        emit:
+          entity: work_item_type
+          project: project-a
+          name: Bug
+          reference_name: Microsoft.VSTS.WorkItemTypes.Bug
+          category: standard
+          color: CC293D
+          icon: icon_insect
+          disabled: false
+          states: [ { name: New, category: Proposed, color: b2b2b2 } ]

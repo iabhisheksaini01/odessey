@@ -1,0 +1,21 @@
+# Doc 10, 11.3 (ADR-065): rewriting the protected branch is refused; a normal push is not.
+id: scenario:non_fast_forward
+version: 1
+title: A force push to the protected branch is refused; a normal push goes through
+applies_to: { github_feature: non_fast_forward }
+setup:
+  - create_repo: {}
+  - apply_rule: {}
+cases:
+  - name: force_push_is_refused
+    proves: Replacing the branch's history with an unrelated commit is refused.
+    steps:
+      - force_push: { branch: $.sandbox.branch }
+        expect: { outcome: refused }
+  - name: normal_push_is_accepted
+    proves: A commit on top of the branch is accepted.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp-sandbox/next.txt, size_bytes: 16 }
+        expect: { outcome: accepted }
+teardown:
+  - delete_repo: {}

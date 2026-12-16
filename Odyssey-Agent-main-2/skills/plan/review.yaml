@@ -1,0 +1,117 @@
+# The Plan Reviewer's rules (doc 10, 10.5; ADR-061). Each evidence item gets the finding of the
+# first rule of its kind whose conditions match its facts. The Plan Reviewer Agent may add
+# findings; it cannot drop or soften these. Templates use {summary} and the item's facts:
+#   blocked_op          entity, target, kind, cause (disabled, too_large, refused, precondition),
+#                       detail, dependents
+#   conflict            entity, target, kind
+#   widening            principal, repositories, count
+#   quiet_window_unknown, dependency_outside_plan, runs_unreadable   detail
+#   rule_gap            repository, gap
+#   pending_rule        signature, confidence
+#   destructive_decision  decision, choice, by, reason
+#   library_rule        rule, status, successor (a library rule the plan uses, not approved)
+#   source_choice       target, choice, by (a choice before planning, such as a disabled source)
+rules:
+  - id: deprecated-rule
+    kind: library_rule
+    when: { status: deprecated }
+    severity: high
+    domain: rules
+    issue: "The plan maps an item by {rule}, which is deprecated; its successor is {successor}"
+    suggestion: Plan again, so the item is mapped by the successor and the receipt pins it.
+  - id: unapproved-rule
+    kind: library_rule
+    severity: critical
+    domain: rules
+    issue: "The plan maps an item by {rule}, which is {status} in the rule library"
+    suggestion: Plan again; the item then goes to the Mapping Agent and a human decision.
+  - id: widening
+    kind: widening
+    severity: high
+    domain: access
+    issue: "{principal} would get more access on GitHub than in Azure DevOps, on {repositories}"
+    suggestion: Keep the default downgrade; confirm the access with the repository's owner.
+  - id: disabled-source
+    kind: blocked_op
+    when: { cause: disabled }
+    severity: medium
+    domain: code
+    issue: "{target} is disabled in Azure DevOps; the importer cannot read it, so it and {dependents} operations that need it are left out"
+    suggestion: "Decide: re-enable it for the import (a source write that needs its own approval), or leave it out and keep its metadata only."
+  # Doc 10, 12.3 (ADR-070): what a disabled source becomes, as a human chose.
+  - id: source-placeholder
+    kind: source_choice
+    when: { choice: metadata_only }
+    severity: medium
+    domain: code
+    issue: "{target} is disabled in Azure DevOps; it becomes an archived GitHub repository whose README names it, with no history"
+    suggestion: "If its history must be on GitHub, choose enable_import: the source is enabled for the import and disabled again after."
+  - id: source-write
+    kind: source_choice
+    when: { choice: enable_import }
+    severity: high
+    domain: code
+    issue: "{target} is enabled in Azure DevOps for its import and disabled again after: the plan writes to the source, as {by} chose"
+    suggestion: "Confirm with the repository's owner that it may be enabled for the length of the import."
+  - id: too-large
+    kind: blocked_op
+    when: { cause: too_large }
+    severity: high
+    domain: code
+    issue: "{target} is over the importer's size limit, so it and {dependents} operations that need it are left out"
+    suggestion: Reduce its history (large files to LFS) before the import, or move it by a separate process.
+  - id: refused
+    kind: blocked_op
+    when: { cause: refused }
+    severity: critical
+    domain: gateway
+    issue: "The gateway refused the dry run of {kind} {entity} {target}: {detail}"
+    suggestion: Check the target scope and the migration identity's permissions, then plan again.
+  - id: blocked
+    kind: blocked_op
+    severity: medium
+    domain: code
+    issue: "{kind} {entity} {target} is blocked: {detail}"
+    suggestion: Resolve the precondition, then plan again; until then the operation is left out.
+  - id: conflict
+    kind: conflict
+    severity: high
+    domain: target
+    issue: "{kind} {entity} {target} would collide with an object already on GitHub"
+    suggestion: Answer the conflict in the reconcile step, then plan again.
+  - id: quiet-window
+    kind: quiet_window_unknown
+    severity: medium
+    domain: planning
+    issue: "{detail}"
+    suggestion: Use the default window, and make sure pipeline runs reach Analytics before a real cutover.
+  - id: outside-plan
+    kind: dependency_outside_plan
+    severity: medium
+    domain: planning
+    issue: "{detail}"
+    suggestion: Add the repository it depends on to the plan, or accept that the dependency stays in Azure DevOps.
+  - id: runs-unreadable
+    kind: runs_unreadable
+    severity: low
+    domain: planning
+    issue: "{detail}"
+    suggestion: Give the migration identity Analytics read on the project, or accept the default window.
+  - id: rule-gap
+    kind: rule_gap
+    severity: medium
+    domain: code
+    issue: "GitHub cannot carry {gap} of the rules on {repository}"
+    suggestion: Agree a manual control with the repository's owner, or accept the loss in writing.
+  - id: pending-rule
+    kind: pending_rule
+    severity: low
+    domain: code
+    issue: "{signature} is mapped by a rule that still waits for its sandbox test"
+    suggestion: A rule approver adds it after the test passes; until then it is not applied.
+  - id: destructive-decision
+    kind: destructive_decision
+    severity: medium
+    domain: decisions
+    issue: "{by} chose {choice} on {decision}: {reason}"
+    suggestion: Confirm the reason with the owner before approving; deleting on GitHub cannot be undone.

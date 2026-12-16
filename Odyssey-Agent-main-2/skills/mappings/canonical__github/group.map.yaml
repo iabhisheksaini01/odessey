@@ -1,0 +1,39 @@
+# One canonical group -> one GitHub team (doc 10, 8.4, 9.2 and 10.1; ADR-054, ADR-056, ADR-057).
+# A team is named by its slug: the group's name for its project once, so a project's default
+# team group ("<project> Team") becomes the project's own team and a group already named for its
+# project keeps that name. An org-level group has no project and keeps its own name.
+from: canonical
+to: github
+signature: canonical.$.entity
+rules:
+  # A project's teams nest under its default team (ADR-057). GitHub gives a child team its
+  # parent's repository roles, so the plan notes any role a child would inherit.
+  - id: gh#team_parent
+    match: { entity: group, project: { exists: true } }
+    emit:
+      parent: "unless_equal(slug($.project), prefixed($.project, trim_suffix($.name, ' Team')))"
+    continue: true
+    tests:
+      - input: { entity: group, project: Project-A, name: Project-A-Leads }
+        emit: { parent: project-a }
+      # The default team is the project's top team: a null parent is left out.
+      - input: { entity: group, project: Project-A, name: Project-A Team }
+        emit: {}
+      - input: { entity: group, project: null, name: Org Admins }
+        matches: false
+
+  - id: gh#team
+    match: { entity: group }
+    emit:
+      slug: "prefixed($.project, trim_suffix($.name, ' Team'))"
+      privacy: closed
+    lowering: native
+    tests:
+      - input: { entity: group, project: Project-A, name: Project-A Team }
+        emit: { slug: project-a, privacy: closed }
+      - input: { entity: group, project: Project-A, name: Project-A-Leads }
+        emit: { slug: project-a-leads, privacy: closed }
+      - input: { entity: group, project: Project-A, name: Contributors }
+        emit: { slug: project-a-contributors, privacy: closed }
+      - input: { entity: group, project: null, name: Org Admins }
+        emit: { slug: org-admins, privacy: closed }

@@ -1,0 +1,54 @@
+{
+  "$defs": {
+    "ModePick": {
+      "additionalProperties": false,
+      "properties": {
+        "invocation_id": {
+          "pattern": "^inv_[0-9a-f]{24}$",
+          "title": "Invocation Id",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "agentic",
+            "deterministic",
+            "bulk"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "invocation_id",
+        "mode",
+        "reason"
+      ],
+      "title": "ModePick",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:discovery.mode_proposal",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "picks": {
+      "items": {
+        "$ref": "#/$defs/ModePick"
+      },
+      "title": "Picks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "picks"
+  ],
+  "title": "ModeProposal",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

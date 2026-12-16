@@ -1,0 +1,69 @@
+# One item of ado.hooks.list_subscriptions -> canonical service_hook (skill
+# azure-devops/integrations.service-hook). A web hook (consumer webHooks, action httpRequest)
+# becomes a GitHub webhook to the same receiver (ADR-076). Any other consumer (Teams, Slack, a
+# build server) has no rule here, so it goes to the mapping queue and the Mapping Agent proposes
+# what GitHub can do for it.
+from: ado.hooks.list_subscriptions
+to: canonical
+signature: ado.hooks:$.consumer_id
+rules:
+  - id: service_hook#enabled
+    match: { $.status: enabled }
+    emit: { enabled: true }
+    continue: true
+    tests:
+      - input: { status: enabled }
+        emit: { enabled: true }
+      - input: { status: disabledByUser }
+        matches: false
+
+  # disabledByUser, disabledBySystem, onProbation and any status ADO adds later.
+  - id: service_hook#not_enabled
+    match: { $.status: { regex: "^(?!enabled$)" } }
+    emit: { enabled: false }
+    continue: true
+    tests:
+      - input: { status: onProbation }
+        emit: { enabled: false }
+      - input: { status: enabled }
+        matches: false
+
+  - id: service_hook#web_hook
+    match: { $.consumer_id: webHooks, $.consumer_action_id: httpRequest }
+    emit:
+      entity: service_hook
+      project: $.project_name
+      publisher: $.publisher_id
+      event_type: $.event_type
+      consumer: $.consumer_id
+      action: $.consumer_action_id
+      target_host: $.target_host
+      consumer_inputs: $.consumer_inputs
+      repository: $.repository_name
+      branch: $.branch
+      other_filters: $.other_filters
+    lowering: native
+    tests:
+      - input:
+          project_name: project-a
+          publisher_id: tfs
+          event_type: git.push
+          consumer_id: webHooks
+          consumer_action_id: httpRequest
+          target_host: hooks.example.invalid
+          consumer_inputs: [url]
+          repository_name: null
+          branch: null
+          other_filters: []
+        emit:
+          entity: service_hook
+          project: project-a
+          publisher: tfs
+          event_type: git.push
+          consumer: webHooks
+          action: httpRequest
+          target_host: hooks.example.invalid
+          consumer_inputs: [url]
+          other_filters: []
+      - input: { consumer_id: teams, consumer_action_id: postMessageToChannel }
+        matches: false

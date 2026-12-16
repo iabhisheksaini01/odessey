@@ -1,0 +1,28 @@
+# A repository's lane (doc 10, 10.2; ADR-058): the first rule whose facts all match decides.
+# The facts of one repository:
+#   disabled_source  the ADO repository is disabled
+#   gap              rules GitHub cannot carry
+#   emulated         rules GitHub carries only by emulation
+#   pending          rules that wait: a proposal for the sandbox (8.2), or a rule that cannot map
+#                    yet for a handle or setting it needs
+#   decisions        humans' decisions on it (9.2 conflicts and drifts, 8.4 widening, 8.3 guests)
+#   native           rules GitHub carries as they are
+# A condition is a value, or an operator such as { gt: 0 }, as in the maps' match.
+rules:
+  - lane: expert
+    when: { disabled_source: true }
+    why: the source repository is disabled
+  - lane: expert
+    when: { gap: { gt: 0 } }
+    why: GitHub cannot carry one of its rules
+  - lane: assisted
+    when: { decisions: { gt: 0 } }
+    why: a human decided something about it
+  - lane: assisted
+    when: { pending: { gt: 0 } }
+    why: a rule waits for the sandbox, a handle or a setting
+  - lane: assisted
+    when: { emulated: { gt: 0 } }
+    why: a rule is emulated on GitHub
+  - lane: express
+    why: every rule is native and nothing waits for a human

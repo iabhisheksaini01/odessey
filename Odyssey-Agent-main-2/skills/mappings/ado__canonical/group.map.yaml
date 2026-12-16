@@ -1,0 +1,91 @@
+# One item of ado.graph.list_groups -> canonical group (skill azure-devops/identity.group).
+from: ado.graph.list_groups
+to: canonical
+signature: ado.graph.group
+rules:
+  # ADO creates these groups in every project under these names (product constants).
+  - id: group#well_known_project_administrators
+    match:
+      $.display_name: Project Administrators
+      $.origin: vsts
+    emit: { well_known: project_administrators }
+    continue: true
+    tests:
+      - input: { display_name: Project Administrators, origin: vsts }
+        emit: { well_known: project_administrators }
+      - input: { display_name: Project Administrators, origin: aad }
+        matches: false
+
+  - id: group#well_known_build_administrators
+    match:
+      $.display_name: Build Administrators
+      $.origin: vsts
+    emit: { well_known: build_administrators }
+    continue: true
+    tests:
+      - input: { display_name: Build Administrators, origin: vsts }
+        emit: { well_known: build_administrators }
+      - input: { display_name: Build Administrators, origin: aad }
+        matches: false
+
+  - id: group#well_known_contributors
+    match:
+      $.display_name: Contributors
+      $.origin: vsts
+    emit: { well_known: contributors }
+    continue: true
+    tests:
+      - input: { display_name: Contributors, origin: vsts }
+        emit: { well_known: contributors }
+      - input: { display_name: Contributors, origin: aad }
+        matches: false
+
+  - id: group#well_known_readers
+    match:
+      $.display_name: Readers
+      $.origin: vsts
+    emit: { well_known: readers }
+    continue: true
+    tests:
+      - input: { display_name: Readers, origin: vsts }
+        emit: { well_known: readers }
+      - input: { display_name: Readers, origin: aad }
+        matches: false
+
+  - id: group#well_known_project_valid_users
+    match:
+      $.display_name: Project Valid Users
+      $.origin: vsts
+    emit: { well_known: project_valid_users }
+    continue: true
+    tests:
+      - input: { display_name: Project Valid Users, origin: vsts }
+        emit: { well_known: project_valid_users }
+      - input: { display_name: Project Valid Users, origin: aad }
+        matches: false
+
+  - id: group#origin_platform
+    match: { $.origin: vsts }
+    emit: { origin: platform }
+    continue: true
+    tests:
+      - input: { origin: vsts }
+        emit: { origin: platform }
+
+  - id: group#origin_directory
+    match: { $.origin: aad }
+    emit: { origin: directory }
+    continue: true
+    tests:
+      - input: { origin: aad }
+        emit: { origin: directory }
+
+  - id: group#group
+    emit:
+      entity: group
+      name: $.display_name
+      project: $.project_name
+    lowering: native
+    tests:
+      - input: { display_name: group-a, project_name: project-a }
+        emit: { entity: group, name: group-a, project: project-a }

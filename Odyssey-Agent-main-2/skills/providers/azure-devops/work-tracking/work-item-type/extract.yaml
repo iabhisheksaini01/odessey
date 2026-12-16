@@ -1,0 +1,10 @@
+# The deterministic extractor (doc 10, 7.1): steps 1 and 2 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: types
+    tool: ado.wit.list_work_item_types
+    args: { project: $.project }
+    rows: $.items
+records:
+  from: types
+  map: ado__canonical/work-item-type.map.yaml

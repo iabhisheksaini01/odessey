@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "Domain": {
+      "enum": [
+        "identity",
+        "governance",
+        "access",
+        "project",
+        "code",
+        "cicd",
+        "work-tracking",
+        "packages",
+        "knowledge",
+        "quality",
+        "integrations",
+        "user-settings"
+      ],
+      "title": "Domain",
+      "type": "string"
+    },
+    "DomainOrder": {
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/Domain"
+        },
+        "order": {
+          "exclusiveMinimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "order",
+        "reason"
+      ],
+      "title": "DomainOrder",
+      "type": "object"
+    },
+    "SkipProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "maxLength": 200,
+            "pattern": "^ledger:[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 600,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^(domain|entity):[a-z][a-z-]*(\\.[a-z][a-z0-9-]*)?$",
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "reason",
+        "evidence"
+      ],
+      "title": "SkipProposal",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:discovery.org_proposal",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "orders": {
+      "items": {
+        "$ref": "#/$defs/DomainOrder"
+      },
+      "minItems": 1,
+      "title": "Orders",
+      "type": "array"
+    },
+    "skips": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SkipProposal"
+      },
+      "title": "Skips",
+      "type": "array"
+    },
+    "summary": {
+      "maxLength": 600,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "orders",
+    "summary"
+  ],
+  "title": "OrgProposal",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

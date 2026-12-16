@@ -1,0 +1,23 @@
+# Doc 10, 11.3 (ADR-065): a path over the length limit is refused on push; a short one is not.
+id: scenario:max_file_path_length
+version: 1
+title: A push with a path over the length limit is refused; a short path goes through
+applies_to: { github_feature: max_file_path_length }
+params:
+  too_long: path_of_length(plus($.feature.max_file_path_length, 1))
+setup:
+  - create_repo: {}
+  - apply_rule: {}
+cases:
+  - name: long_path_is_refused
+    proves: A commit adding a path longer than the limit is refused.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: $.params.too_long, size_bytes: 16 }
+        expect: { outcome: refused }
+  - name: short_path_is_accepted
+    proves: A commit adding a short path is accepted.
+    steps:
+      - put_file: { branch: $.sandbox.branch, path: urmp/ok.txt, size_bytes: 16 }
+        expect: { outcome: accepted }
+teardown:
+  - delete_repo: {}

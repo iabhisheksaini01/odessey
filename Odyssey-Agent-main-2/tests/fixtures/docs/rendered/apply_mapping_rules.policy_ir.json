@@ -1,0 +1,130 @@
+[
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:101",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/101",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "required_approvals",
+      "count": 2
+    },
+    "lowering": "native"
+  },
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:102",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/102",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "required_check",
+      "name": "payments-api-ci",
+      "producer": "ado-pipeline"
+    },
+    "lowering": "native"
+  },
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:104",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/104",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "resolve_threads_before_merge"
+    },
+    "lowering": "native"
+  },
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:105",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/105",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "path_owners",
+      "owners": [
+        {
+          "kind": "group",
+          "id": "ent:contoso:ado:Payments:group:Payments-Leads"
+        }
+      ],
+      "paths": [
+        "/src/Billing/*"
+      ]
+    },
+    "lowering": "native"
+  },
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:103",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/103",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "required_check",
+      "name": "work-item-linked",
+      "producer": "urmp-ab-link-app"
+    },
+    "lowering": "emulated"
+  },
+  {
+    "id": "ent:contoso:ado:Payments/payments-api:policy:106",
+    "source": {
+      "provider": "azure-devops",
+      "ref": "policy/configurations/106",
+      "skill": "ado/repo.policy@3.4.0"
+    },
+    "scope": {
+      "kind": "repository",
+      "project": "Payments",
+      "repository": "payments-api"
+    },
+    "ref_pattern": "refs/heads/main",
+    "enforcement": "blocking",
+    "rule": {
+      "kind": "unmapped",
+      "source_signature": "ado.policy.status:sonarcloud/quality-gate"
+    }
+  }
+]

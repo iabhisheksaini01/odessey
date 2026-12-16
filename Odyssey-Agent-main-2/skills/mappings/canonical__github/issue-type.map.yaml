@@ -1,0 +1,60 @@
+# One canonical work item type -> one GitHub organization issue type (doc 10, 12.3; ADR-069). A
+# type people plan with becomes an issue type of its name, with the GitHub color nearest its ADO
+# color; ADO's internal types, Test Plans' types and disabled types stay in ADO, and the type
+# named Issue stays a GitHub issue with no type. The palette is
+# GitHub's issue type colors as its web interface draws them.
+from: canonical
+to: github
+signature: canonical.$.entity
+rules:
+  - id: gh#issue_type_hidden
+    match: { entity: work_item_type, category: hidden }
+    lowering: kept
+    notes: ["an ADO internal work item type ($.name) has no use on GitHub"]
+    tests:
+      - input: { entity: work_item_type, category: hidden, name: type-a }
+        emit: {}
+
+  - id: gh#issue_type_test
+    match: { entity: work_item_type, category: test }
+    lowering: kept
+    notes: ["$.name is a Test Plans type; test plans stay in ADO"]
+    tests:
+      - input: { entity: work_item_type, category: test, name: type-a }
+        emit: {}
+
+  - id: gh#issue_type_disabled
+    match: { entity: work_item_type, disabled: true }
+    lowering: kept
+    notes: ["$.name is disabled in ADO and is not created on GitHub"]
+    tests:
+      - input: { entity: work_item_type, category: standard, disabled: true, name: type-a }
+        emit: {}
+
+  # GitHub refuses an issue type named Issue with 422 (seen live, doc 10, 12.3): on GitHub an
+  # issue with no type is an issue. ADO's Basic, Agile and CMMI processes all have one.
+  - id: gh#issue_type_issue
+    match: { entity: work_item_type, name: { regex: "(?i)^issue$" } }
+    lowering: kept
+    notes: ["$.name becomes a GitHub issue with no type"]
+    tests:
+      - input: { entity: work_item_type, category: standard, disabled: false, name: Issue }
+        emit: {}
+
+  - id: gh#issue_type
+    match: { entity: work_item_type }
+    emit:
+      name: $.name
+      is_enabled: true
+      color: "nearest_color($.color, 'gray:6e7781', 'blue:0969da', 'green:1a7f37', 'yellow:bf8700', 'orange:bc4c00', 'red:cf222e', 'pink:bf3989', 'purple:8250df')"
+    lowering: native
+    tests:
+      - input: { entity: work_item_type, category: standard, disabled: false, name: Bug,
+                 color: CC293D }
+        emit: { name: Bug, is_enabled: true, color: red }
+      - input: { entity: work_item_type, category: standard, disabled: false, name: Epic,
+                 color: FF7B00 }
+        emit: { name: Epic, is_enabled: true, color: orange }
+      - input: { entity: work_item_type, category: standard, disabled: false, name: Task,
+                 color: null }
+        emit: { name: Task, is_enabled: true }

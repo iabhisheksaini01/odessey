@@ -1,0 +1,9 @@
+# The entity agent's eval set for this skill (doc 10, 4.6): the authors with no account, answered
+# from fixtures/. Only Checkout has one; every Payments and Platform author has an account, and
+# a project with no case is expected to yield none. Expected outputs are the extractor's on the
+# same recordings; rewrite them with URMP_WRITE_EVAL_EXPECTED=1 and review the diff.
+min_field_accuracy: 0.9
+cases:
+  - id: checkout
+    scope: { project: Checkout }
+    expected: checkout.json

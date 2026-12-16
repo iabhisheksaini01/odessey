@@ -1,0 +1,17 @@
+[project]
+name = "urmp-secrets"
+version = "0.1.0"
+description = "Resolves secret:// references. Only the gateway and the data-plane worker may depend on it."
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.44.18",
+    "pydantic>=2.11",
+    "urmp-contracts",
+]
+
+[tool.uv.sources]
+urmp-contracts = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"

@@ -1,0 +1,85 @@
+{
+  "records": [
+    {
+      "id": "ent:eval:azure-devops:Checkout:policy:10",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "10",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Checkout",
+        "repository": "checkout-web",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "path_owners",
+        "owners": [
+          {
+            "kind": "identity",
+            "id": "ent:eval:azure-devops:aad:identity:3127732d-fe7a-52b2-b2ef-957f81579a4f"
+          }
+        ],
+        "paths": [
+          "/src/payments/*"
+        ],
+        "min_approvals": 1
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Checkout:policy:11",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "11",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Checkout",
+        "repository": "cart-service",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "resolve_threads_before_merge"
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Checkout:policy:15",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "15",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "project",
+        "project": "Checkout",
+        "repository": null,
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "required_approvals",
+        "count": 1,
+        "reset_on_push": true,
+        "reset_rejections_on_push": false,
+        "author_vote_counts": false,
+        "allow_rejections": false,
+        "exclude_last_pusher_vote": false,
+        "require_vote_on_latest_push": false,
+        "require_vote_on_each_push": false
+      },
+      "lowering": "native"
+    }
+  ]
+}

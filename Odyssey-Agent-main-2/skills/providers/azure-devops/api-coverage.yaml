@@ -1,0 +1,488 @@
+# Every resource group in api-snapshot.json, classified. tests/unit/test_ado_api_coverage.py
+# fails when a group is missing, stale, or names a canonical type that does not exist.
+#
+# handling
+#   entity      read by a gateway read tool and normalized into canonical records
+#   evidence    read for planning or verification; never becomes a canonical record
+#   bulk        content moved or archived by the data-plane worker; never passes through an LLM
+#   gei         moved by GitHub Enterprise Importer as part of a repository migration
+#   not_needed  nothing to migrate; reason says why
+#   gap         has migration value but nothing carries it to GitHub yet; reason says why
+# access (to the source org)
+#   none | read | read_and_cutover (read, plus the cutover writes an approved plan lists)
+# canonical
+#   canonical types the group feeds; required for entity groups in domains that already have
+#   types in the catalog (ADR-008)
+provider: azure-devops
+api_version: "7.2"
+
+derived:
+  effective_access: computed from access control entries and memberships by the access engine
+  access_grant: lowered from effective access by the access compiler
+  bypass_grant: lowered from bypass-policy permissions by the access compiler
+
+areas:
+  account:
+    accounts: {domain: governance, handling: evidence, access: read}
+
+  advancedsecurity:
+    alerts: &ghas_alerts {domain: governance, handling: gap, access: read, reason: "alert history and dismissals do not carry over; GitHub code scanning and secret scanning rescan"}
+    alerts-batch: *ghas_alerts
+    alerts-query: *ghas_alerts
+    analysis: &ghas_runtime {handling: not_needed, access: none, reason: "scan results; GitHub regenerates them on its own scans"}
+    filters-settings: *ghas_runtime
+    instances: *ghas_runtime
+    metadata-batch: *ghas_runtime
+    metadata2: *ghas_runtime
+    meter-usage: &billing {handling: not_needed, access: none, reason: "billing and usage counters"}
+    org-enablement: {domain: governance, handling: entity, access: read, canonical: [advanced_security]}
+    org-meter-usage-estimate: *billing
+    pipeline-analyses: *ghas_runtime
+    pipeline-analysis: *ghas_runtime
+    project-enablement: {domain: governance, handling: entity, access: read, canonical: [advanced_security]}
+    project-meter-usage-estimate: *billing
+    repo-enablement: {domain: governance, handling: entity, access: read, canonical: [advanced_security]}
+    repo-meter-usage-estimate: *billing
+    summary-dashboard: *ghas_runtime
+
+  approvalsandchecks:
+    approvals: &runtime {handling: not_needed, access: none, reason: "runtime state of a run, check or job; history is archived with the run"}
+    check-configurations: {domain: cicd, handling: entity, access: read}
+    check-evaluations: *runtime
+    pipeline-permissions: {domain: cicd, handling: entity, access: read}
+
+  artifacts:
+    artifact-details: {domain: packages, handling: bulk, access: read}
+    change-tracking: {domain: packages, handling: evidence, access: read}
+    feed-management: {domain: packages, handling: entity, access: read}
+    feed-recycle-bin: {domain: packages, handling: evidence, access: read}
+    provenance: {domain: packages, handling: gap, access: read, reason: "package provenance records have no GitHub Packages equivalent"}
+    recycle-bin: {domain: packages, handling: evidence, access: read}
+    retention-policies: {domain: packages, handling: gap, access: read, reason: "GitHub Packages has no per-feed retention policy"}
+    service-settings: {domain: packages, handling: evidence, access: read}
+
+  artifactspackagetypes:
+    cargo: {domain: packages, handling: evidence, access: read, reason: "GitHub Packages has no cargo registry; feed stays in Azure Artifacts"}
+    maven: {domain: packages, handling: bulk, access: read}
+    npm: {domain: packages, handling: bulk, access: read}
+    nuget: {domain: packages, handling: bulk, access: read}
+    python: {domain: packages, handling: evidence, access: read, reason: "stays in Azure Artifacts (doc 7, domain 8); Actions authenticates with OIDC"}
+    universal: {domain: packages, handling: evidence, access: read, reason: "stays in Azure Artifacts (doc 7, domain 8); Actions authenticates with OIDC"}
+
+  audit:
+    actions: {domain: governance, handling: evidence, access: read}
+    audit-log: {domain: governance, handling: bulk, access: read}
+    download-log: {domain: governance, handling: bulk, access: read}
+    streams: {domain: governance, handling: entity, access: read, canonical: [audit_stream]}
+
+  build:
+    artifacts: {domain: cicd, handling: bulk, access: read}
+    attachments: {domain: cicd, handling: bulk, access: read}
+    authorizedresources: {domain: cicd, handling: entity, access: read}
+    badge: &cosmetic {handling: not_needed, access: none, reason: "cosmetic; GitHub has its own badges and avatars"}
+    builds: {domain: cicd, handling: evidence, access: read}
+    controllers: {handling: not_needed, access: none, reason: "XAML build controllers, retired by Microsoft"}
+    definitions: {domain: cicd, handling: entity, access: read_and_cutover}
+    folders: {domain: cicd, handling: entity, access: read}
+    general-settings: {domain: cicd, handling: entity, access: read}
+    history: {domain: cicd, handling: evidence, access: read}
+    latest: &covered {handling: not_needed, access: none, reason: "the same data is read through another group"}
+    leases: {domain: cicd, handling: evidence, access: read}
+    metrics: &view {handling: not_needed, access: none, reason: "aggregate view computed from records handled elsewhere"}
+    options: {handling: not_needed, access: none, reason: "catalog of classic build options; the options a definition uses come with the definition"}
+    properties: {domain: cicd, handling: evidence, access: read}
+    report: *view
+    resource-usage: *billing
+    resources: {domain: cicd, handling: evidence, access: read}
+    retention: {domain: cicd, handling: entity, access: read}
+    settings: {domain: cicd, handling: entity, access: read}
+    source-providers: {domain: cicd, handling: evidence, access: read}
+    stage-timeline: *runtime
+    stages: *runtime
+    status: *view
+    tags: {domain: cicd, handling: evidence, access: read}
+    templates: {domain: cicd, handling: entity, access: read}
+    timeline: {domain: cicd, handling: evidence, access: read}
+    yaml: {domain: cicd, handling: evidence, access: read}
+
+  core:
+    avatar: *cosmetic
+    categorized-teams: *covered
+    processes: {domain: work-tracking, handling: entity, access: read, canonical: [process]}
+    projects: {domain: project, handling: entity, access: read, canonical: [project]}
+    teams: {domain: project, handling: entity, access: read, canonical: [team]}
+
+  dashboard:
+    dashboards: {domain: work-tracking, handling: gap, access: read, reason: "GitHub has no dashboards; owners rebuild them as project views"}
+    widget-types: *covered
+    widgets: {domain: work-tracking, handling: gap, access: read, reason: "GitHub has no dashboards; owners rebuild them as project views"}
+
+  delegatedauth:
+    registration-secret: {handling: not_needed, access: none, reason: "rotates the secret of a deprecated Azure DevOps OAuth app"}
+
+  distributedtask:
+    agentclouds: {domain: cicd, handling: evidence, access: read}
+    agentcloudtypes: *covered
+    agents: {domain: cicd, handling: entity, access: read}
+    deploymentgroups: {domain: cicd, handling: entity, access: read}
+    elasticpoollogs: *runtime
+    elasticpools: {domain: cicd, handling: entity, access: read}
+    events: *runtime
+    logs: *runtime
+    nodes: *runtime
+    oidctoken: *runtime
+    poolpermissions: {domain: cicd, handling: entity, access: read}
+    pools: {domain: cicd, handling: entity, access: read}
+    queues: {domain: cicd, handling: entity, access: read}
+    records: *runtime
+    requests: *runtime
+    securefiles: {domain: cicd, handling: entity, access: read, reason: "metadata only; the file content cannot be exported and owners upload it again"}
+    targets: {domain: cicd, handling: entity, access: read}
+    taskgroups: {domain: cicd, handling: entity, access: read}
+    variablegroups: {domain: cicd, handling: entity, access: read}
+    webhooks: *runtime
+    yamlschema: *covered
+
+  environments:
+    environmentaccesstoken: *runtime
+    environmentdeploymentrecords: {domain: cicd, handling: evidence, access: read}
+    environments: {domain: cicd, handling: entity, access: read}
+    kubernetes: {domain: cicd, handling: entity, access: read}
+    pool: *covered
+    vmresource: {domain: cicd, handling: entity, access: read}
+
+  extensionmanagement:
+    installed-extensions: {domain: governance, handling: entity, access: read, canonical: [extension]}
+
+  favorite:
+    favorites: {domain: user-settings, handling: entity, access: read}
+
+  git:
+    annotated-tags: {domain: code, handling: gei, access: read}
+    blobs: {domain: code, handling: gei, access: none}
+    cherry-picks: &source_write {handling: not_needed, access: none, reason: "creates something in the source org, which stays read-only"}
+    commits: {domain: identity, handling: entity, access: read, canonical: [identity], reason: "commit authors with no account become no_account_author identities (ADR-053)"}
+    diffs: *covered
+    forks: {domain: code, handling: entity, access: read, canonical: [repository]}
+    import-requests: *source_write
+    items: {domain: code, handling: evidence, access: read}
+    merge-bases: *covered
+    merges: *source_write
+    policy-configurations: {domain: code, handling: evidence, access: read}
+    pull-request-attachments: {domain: code, handling: gei, access: none}
+    pull-request-comment-likes: {domain: code, handling: gap, access: none, reason: "GEI does not list comment likes"}
+    pull-request-commits: {domain: code, handling: gei, access: none}
+    pull-request-iteration-changes: {domain: code, handling: gei, access: none}
+    pull-request-iteration-statuses: &pr_status {domain: code, handling: gap, access: read, reason: "statuses posted by external tools are history; GEI does not list them and checks run again on GitHub"}
+    pull-request-iterations: {domain: code, handling: gei, access: none}
+    pull-request-labels: {domain: code, handling: gap, access: read, reason: "GEI does not list pull request labels; confirm on the first live migration"}
+    pull-request-properties: {domain: code, handling: gap, access: read, reason: "GEI does not list pull request properties; mostly metadata written by tools"}
+    pull-request-query: *covered
+    pull-request-reviewers: {domain: code, handling: gei, access: read}
+    pull-request-share: {handling: not_needed, access: none, reason: "sends an email"}
+    pull-request-statuses: *pr_status
+    pull-request-thread-comments: {domain: code, handling: gei, access: none}
+    pull-request-threads: {domain: code, handling: gei, access: read}
+    pull-request-work-items: {domain: code, handling: gei, access: none}
+    pull-requests: {domain: code, handling: entity, access: read, canonical: [pull_request_set]}
+    pushes: {domain: code, handling: evidence, access: read}
+    refs: {domain: code, handling: entity, access: read_and_cutover, canonical: [ref_set]}
+    refs-favorites: &favorite_refs {domain: user-settings, handling: gap, access: read, reason: "GitHub has no favourite branches"}
+    refs-favorites-for-project: *favorite_refs
+    repositories: {domain: code, handling: entity, access: read_and_cutover, canonical: [repository]}
+    reverts: *source_write
+    stats: {domain: code, handling: evidence, access: read}
+    statuses: {domain: code, handling: gap, access: read, reason: "commit statuses posted by external tools are history; GEI does not list them"}
+    suggestions: *covered
+    trees: {domain: code, handling: evidence, access: read}
+
+  graph:
+    avatars: *cosmetic
+    descriptors: {domain: identity, handling: evidence, access: read}
+    groups: {domain: identity, handling: entity, access: read, canonical: [group]}
+    membership-states: {domain: identity, handling: evidence, access: read}
+    memberships: {domain: identity, handling: entity, access: read, canonical: [membership]}
+    provider-info: {domain: identity, handling: evidence, access: read}
+    request-access: *source_write
+    service-principals: {domain: identity, handling: entity, access: read, canonical: [identity]}
+    storage-keys: {domain: identity, handling: evidence, access: read}
+    subject-lookup: {domain: identity, handling: evidence, access: read}
+    subject-query: {domain: identity, handling: evidence, access: read}
+    users: {domain: identity, handling: entity, access: read, canonical: [identity]}
+
+  hooks:
+    consumers: {domain: integrations, handling: evidence, access: read}
+    diagnostics: *runtime
+    notifications: *runtime
+    publishers: {domain: integrations, handling: evidence, access: read}
+    subscriptions: {domain: integrations, handling: entity, access: read_and_cutover, canonical: [service_hook]}
+
+  ims:
+    identities: {domain: identity, handling: evidence, access: read}
+
+  memberentitlementmanagement:
+    group-entitlements: {domain: identity, handling: evidence, access: read}
+    member-entitlements: {domain: identity, handling: evidence, access: read}
+    members: {domain: identity, handling: evidence, access: read}
+    service-principal-entitlements: {domain: identity, handling: entity, access: read, canonical: [entitlement]}
+    user-entitlement-summary: {domain: identity, handling: evidence, access: read}
+    user-entitlements: {domain: identity, handling: entity, access: read, canonical: [entitlement]}
+
+  notification:
+    diagnostic-logs: *runtime
+    diagnostics: *runtime
+    event-types: {domain: integrations, handling: evidence, access: read}
+    settings: {domain: governance, handling: entity, access: read, canonical: [notification_settings]}
+    subscribers: {domain: user-settings, handling: entity, access: read}
+    subscriptions: {domain: user-settings, handling: entity, access: read}
+
+  operations:
+    operations: *runtime
+
+  permissionsreport:
+    permissions-report: {domain: access, handling: evidence, access: read}
+    permissions-report-download: {domain: access, handling: evidence, access: read}
+
+  pipelines:
+    artifacts: {domain: cicd, handling: bulk, access: read}
+    logs: {domain: cicd, handling: bulk, access: read}
+    pipelines: {domain: cicd, handling: entity, access: read}
+    preview: {domain: cicd, handling: evidence, access: read}
+    runs: {domain: cicd, handling: evidence, access: read}
+
+  policy:
+    configurations: {domain: code, handling: entity, access: read, canonical: [policy, push_policy, repo_settings], reason: "the fork setting's policy type is confirmed on the first live read"}
+    evaluations: *runtime
+    revisions: {domain: code, handling: evidence, access: read}
+    types: {domain: code, handling: evidence, access: read}
+
+  processadmin:
+    behaviors: {domain: work-tracking, handling: evidence, access: read}
+    processes: {domain: work-tracking, handling: evidence, access: read}
+
+  processes:
+    behaviors: {domain: work-tracking, handling: entity, access: read, canonical: [behavior]}
+    controls: &form_layout {domain: work-tracking, handling: gap, access: read, reason: "work item form layout has no GitHub issue equivalent"}
+    fields: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_field]}
+    groups: *form_layout
+    layout: *form_layout
+    lists: {domain: work-tracking, handling: entity, access: read, canonical: [picklist]}
+    pages: *form_layout
+    processes: {domain: work-tracking, handling: entity, access: read, canonical: [process]}
+    rules: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_rule]}
+    states: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_type]}
+    system-controls: *form_layout
+    work-item-types: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_type]}
+    work-item-types-behaviors: {domain: work-tracking, handling: entity, access: read, canonical: [behavior]}
+
+  profile:
+    profiles: {domain: identity, handling: evidence, access: read}
+
+  release:
+    approvals: *runtime
+    attachments: {domain: cicd, handling: bulk, access: read}
+    definitions: {domain: cicd, handling: entity, access: read_and_cutover}
+    deployments: {domain: cicd, handling: evidence, access: read}
+    folders: {domain: cicd, handling: entity, access: read}
+    gates: *runtime
+    manual-interventions: *runtime
+    releases: {domain: cicd, handling: bulk, access: read}
+
+  resourceusage:
+    project: *billing
+    team-project-collection: *billing
+
+  search:
+    code-search-results: &search {handling: not_needed, access: none, reason: "search index; GitHub builds its own"}
+    package-search-results: *search
+    repositories: *search
+    tfvc: *search
+    wiki-search-results: *search
+    work-item-search-results: *search
+
+  security:
+    access-control-entries: {domain: access, handling: evidence, access: read_and_cutover, reason: "write-only group; the cutover denies contribute here, and entries are read through access-control-lists"}
+    access-control-lists: {domain: access, handling: entity, access: read, canonical: [access_control_entry]}
+    permissions: {domain: access, handling: evidence, access: read}
+    security-namespaces: {domain: access, handling: evidence, access: read}
+
+  # Role assignments on pipeline resources (pools, queues, variable groups, endpoints,
+  # environments): doc 7 maps them in domain 6, not with repository access.
+  securityroles:
+    roleassignments: {domain: cicd, handling: entity, access: read}
+    roledefinitions: {domain: cicd, handling: evidence, access: read}
+
+  serviceendpoint:
+    endpointproxy: *runtime
+    endpoints: {domain: cicd, handling: entity, access: read}
+    executionhistory: {domain: cicd, handling: evidence, access: read}
+    types: {domain: cicd, handling: evidence, access: read}
+
+  status:
+    health: {handling: not_needed, access: none, reason: "service health of Azure DevOps itself"}
+
+  symbol:
+    availability: *runtime
+    client: *runtime
+    contents: *covered
+    requests: {domain: packages, handling: gap, access: read, reason: "GitHub has no symbol server; symbols stay in Azure Artifacts or move to object storage"}
+    symsrv: *runtime
+
+  # The pre-test-plan API. Plans, suites and cases are read through testplan.
+  test:
+    attachments: {domain: quality, handling: bulk, access: read}
+    code-coverage: {domain: quality, handling: bulk, access: read}
+    iterations: {domain: quality, handling: bulk, access: read}
+    points: *covered
+    result-retention-settings: &test_settings {domain: quality, handling: gap, access: read, reason: "GitHub has no test management settings"}
+    results: {domain: quality, handling: bulk, access: read}
+    runs: {domain: quality, handling: bulk, access: read}
+    session: *runtime
+    test-cases: *covered
+    test-history: *view
+    test-suites: *covered
+
+  testplan:
+    configurations: {domain: quality, handling: entity, access: read}
+    suite-test-case: {domain: quality, handling: entity, access: read}
+    test-case-clone: *source_write
+    test-cases: {domain: quality, handling: entity, access: read}
+    test-plan-clone: *source_write
+    test-plan-recycle-bin: {domain: quality, handling: evidence, access: read}
+    test-plans: {domain: quality, handling: entity, access: read}
+    test-point: {domain: quality, handling: entity, access: read}
+    test-suite-clone: *source_write
+    test-suite-entry: {domain: quality, handling: evidence, access: read}
+    test-suite-recycle-bin-operations: {domain: quality, handling: evidence, access: read}
+    test-suites: {domain: quality, handling: entity, access: read}
+    variables: {domain: quality, handling: entity, access: read}
+
+  testresults:
+    attachments: {domain: quality, handling: bulk, access: read}
+    bugs: *view
+    codecoverage: {domain: quality, handling: bulk, access: read}
+    extensionfields: *test_settings
+    filecoverage: {domain: quality, handling: bulk, access: read}
+    history: *view
+    message-logs: {domain: quality, handling: bulk, access: read}
+    metrics: *view
+    result-document: *source_write
+    result-meta-data: *view
+    result-trend-by-build: *view
+    result-trend-by-release: *view
+    resultdetailsbybuild: *view
+    resultdetailsbyrelease: *view
+    resultgroupsbybuild: *view
+    resultgroupsbyrelease: *view
+    results: {domain: quality, handling: bulk, access: read}
+    resultsbybuild: *view
+    resultsbypipeline: *view
+    resultsbyrelease: *view
+    resultsgroup-details: *view
+    resultsummarybybuild: *view
+    resultsummarybypipeline: *view
+    resultsummarybyrelease: *view
+    resultsummarybyrequirement: *view
+    runs: {domain: quality, handling: bulk, access: read}
+    runsummary: *view
+    settings: *test_settings
+    similar-test-results: *view
+    statistics: *view
+    status: *view
+    tags: *view
+    tagsummary: *view
+    test-history: *view
+    testai: *view
+    testattachments: {domain: quality, handling: bulk, access: read}
+    testfailuretype: *test_settings
+    testlog: {domain: quality, handling: bulk, access: read}
+    testlogstoreendpoint: *runtime
+    testsettings: *test_settings
+    workitems: *view
+
+  # TFVC needs a conversion to Git before GEI can move it. Not in the POC (ADR-008); read so the
+  # inventory can flag projects that use it.
+  tfvc:
+    branches: &tfvc {domain: code, handling: gap, access: read, reason: "TFVC history needs conversion to Git before GEI; not in the POC (ADR-008)"}
+    changesets: *tfvc
+    items: *tfvc
+    labels: *tfvc
+    shelvesets: {domain: code, handling: gap, access: read, reason: "shelvesets have no Git equivalent"}
+
+  tokenadmin:
+    personal-access-tokens: {domain: integrations, handling: entity, access: read, canonical: [personal_access_token]}
+    revocation-rules: &revoke {handling: not_needed, access: none, reason: "revokes source tokens; decommissioning the source org is outside the migration run"}
+    revocations: *revoke
+
+  tokens:
+    pats: {domain: integrations, handling: evidence, access: read, reason: "lists the calling user's own tokens only"}
+
+  wiki:
+    attachments: {domain: knowledge, handling: bulk, access: read}
+    page-moves: *source_write
+    page-stats: *view
+    pages: {domain: knowledge, handling: entity, access: read, canonical: [wiki_page]}
+    pages-batch: {domain: knowledge, handling: evidence, access: read}
+    wikis: {domain: knowledge, handling: entity, access: read, canonical: [wiki]}
+
+  wit:
+    account-my-work-recent-activity: *view
+    artifact-link-types: {domain: work-tracking, handling: evidence, access: read}
+    artifact-uri-query: {domain: work-tracking, handling: evidence, access: read}
+    attachments: {domain: work-tracking, handling: bulk, access: read}
+    classification-nodes: {domain: project, handling: entity, access: read, canonical: [area_node, iteration]}
+    comment-reactions-engaged-users: &reactions {domain: work-tracking, handling: gap, access: read, reason: "GitHub cannot add reactions on behalf of other users"}
+    comments: {domain: work-tracking, handling: bulk, access: read}
+    comments-reactions: *reactions
+    comments-versions: {domain: work-tracking, handling: gap, access: read, reason: "comment edit history is not carried over; the latest text is"}
+    fields: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_field]}
+    github-connections: {domain: integrations, handling: entity, access: read, canonical: [github_connection]}
+    project-process-migration: *source_write
+    queries: {domain: work-tracking, handling: entity, access: read, canonical: [query]}
+    recyclebin: {domain: work-tracking, handling: evidence, access: read}
+    reporting-work-item-links: {domain: work-tracking, handling: bulk, access: read}
+    reporting-work-item-revisions: {domain: work-tracking, handling: bulk, access: read}
+    revisions: {domain: work-tracking, handling: bulk, access: read}
+    send-mail: {handling: not_needed, access: none, reason: "sends an email"}
+    tags: {domain: work-tracking, handling: entity, access: read, canonical: [tag]}
+    temp-queries: *runtime
+    templates: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_template]}
+    updates: {domain: work-tracking, handling: bulk, access: read}
+    wiql: {domain: work-tracking, handling: evidence, access: read}
+    work-item-icons: *cosmetic
+    work-item-relation-types: {domain: work-tracking, handling: evidence, access: read}
+    work-item-revisions-discussions: {domain: work-tracking, handling: bulk, access: read}
+    work-item-transitions: *covered
+    work-item-type-categories: {domain: work-tracking, handling: evidence, access: read}
+    work-item-type-states: {domain: work-tracking, handling: evidence, access: read}
+    work-item-types: {domain: work-tracking, handling: entity, access: read, canonical: [work_item_type]}
+    work-item-types-field: {domain: work-tracking, handling: evidence, access: read}
+    work-items: {domain: work-tracking, handling: bulk, access: read}
+
+  work:
+    backlogconfiguration: {domain: work-tracking, handling: evidence, access: read}
+    backlogs: {domain: work-tracking, handling: evidence, access: read}
+    boardcolumns: *covered
+    boardparents: *covered
+    boardrows: *covered
+    boards: {domain: work-tracking, handling: entity, access: read, canonical: [board]}
+    boardusersettings: {domain: user-settings, handling: gap, access: read, reason: "per-user board preferences have no GitHub Projects equivalent"}
+    capacities: &capacity {domain: work-tracking, handling: gap, access: read, reason: "GitHub Projects has no capacity planning"}
+    cardrulesettings: &card_style {domain: work-tracking, handling: gap, access: read, reason: "card styling rules have no GitHub Projects equivalent"}
+    cardsettings: *card_style
+    chartimages: *view
+    charts: {domain: work-tracking, handling: gap, access: read, reason: "board charts have no GitHub Projects equivalent beyond insights"}
+    columns: {domain: work-tracking, handling: entity, access: read, canonical: [board]}
+    deliverytimeline: *view
+    iterationcapacities: *capacity
+    iterations: {domain: project, handling: entity, access: read, canonical: [team_settings]}
+    plans: {domain: work-tracking, handling: entity, access: read, canonical: [delivery_plan]}
+    predefined-queries: *view
+    processconfiguration: {domain: work-tracking, handling: evidence, access: read}
+    rows: {domain: work-tracking, handling: entity, access: read, canonical: [board]}
+    taskboard-columns: {domain: work-tracking, handling: entity, access: read, canonical: [board]}
+    taskboard-work-items: *covered
+    teamdaysoff: {domain: project, handling: gap, access: read, reason: "team days off per sprint have no GitHub Projects equivalent"}
+    teamfieldvalues: {domain: project, handling: entity, access: read, canonical: [team_settings]}
+    teamsettings: {domain: project, handling: entity, access: read, canonical: [team_settings]}
+    workitemsorder: {domain: work-tracking, handling: gap, access: read, reason: "backlog rank does not carry over; GitHub Projects orders items itself"}

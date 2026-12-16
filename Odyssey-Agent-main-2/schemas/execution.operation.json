@@ -1,0 +1,197 @@
+{
+  "$defs": {
+    "Compensation": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "const": "before_cutover",
+          "default": "before_cutover",
+          "title": "Allowed",
+          "type": "string"
+        },
+        "args": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Args",
+          "type": "object"
+        },
+        "tool": {
+          "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)+$",
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "args"
+      ],
+      "title": "Compensation",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "$id": "urn:urmp:schema:execution.operation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "args": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Args",
+      "type": "object"
+    },
+    "args_sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Args Sha256",
+      "type": "string"
+    },
+    "body_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Body Sha256"
+    },
+    "compensation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Compensation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created": {
+      "default": false,
+      "title": "Created",
+      "type": "boolean"
+    },
+    "depends_on": {
+      "default": [],
+      "items": {
+        "pattern": "^op:run_[0-9a-z]+:[0-9a-f]{16}$",
+        "type": "string"
+      },
+      "title": "Depends On",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "ledger_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ledger Id"
+    },
+    "level": {
+      "maximum": 11,
+      "minimum": 0,
+      "title": "Level",
+      "type": "integer"
+    },
+    "manifest_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Manifest Hash",
+      "type": "string"
+    },
+    "operation_id": {
+      "pattern": "^op:run_[0-9a-z]+:[0-9a-f]{16}$",
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output"
+    },
+    "run_id": {
+      "pattern": "^run_[0-9a-z]+$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "pending",
+      "enum": [
+        "pending",
+        "running",
+        "succeeded",
+        "failed",
+        "ambiguous",
+        "skipped",
+        "escalated"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "tenant": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Tenant",
+      "type": "string"
+    },
+    "tool": {
+      "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)+$",
+      "title": "Tool",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenant",
+    "run_id",
+    "operation_id",
+    "manifest_hash",
+    "level",
+    "tool",
+    "args",
+    "args_sha256"
+  ],
+  "title": "ExecOperation",
+  "type": "object",
+  "x-urmp-schema-version": "1.1.0"
+}

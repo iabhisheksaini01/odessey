@@ -1,0 +1,8 @@
+# Each case replays recorded responses through the real tool (doc 10, 9.1); record them with
+# scripts/record_github_fixtures.py --record-skill skills/providers/github/integrations/webhook.
+# Recorded from the POC target before any webhook was made: the organization and each
+# repository list none.
+- tool: github.hooks.list
+  args: { org: contoso-target }
+  responses: [repos.json, org_hooks.json, hooks_common_lib.json, hooks_urmp_drift_test.json, hooks_payments_api.json]
+  output: list_hooks.output.json

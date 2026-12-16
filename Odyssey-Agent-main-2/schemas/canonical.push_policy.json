@@ -1,0 +1,214 @@
+{
+  "$defs": {
+    "Enforcement": {
+      "enum": [
+        "blocking",
+        "advisory",
+        "disabled"
+      ],
+      "title": "Enforcement",
+      "type": "string"
+    },
+    "Lowering": {
+      "enum": [
+        "native",
+        "emulated",
+        "kept",
+        "gap"
+      ],
+      "title": "Lowering",
+      "type": "string"
+    },
+    "ResourceKind": {
+      "enum": [
+        "org",
+        "project",
+        "repository",
+        "branch"
+      ],
+      "title": "ResourceKind",
+      "type": "string"
+    },
+    "ResourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "pattern": "^refs/(heads|tags)/\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ResourceRef",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.push_policy",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "author_email_patterns": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Author Email Patterns",
+      "type": "array"
+    },
+    "block_reserved_names": {
+      "default": false,
+      "title": "Block Reserved Names",
+      "type": "boolean"
+    },
+    "block_secrets": {
+      "default": false,
+      "title": "Block Secrets",
+      "type": "boolean"
+    },
+    "blocked_paths": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Blocked Paths",
+      "type": "array"
+    },
+    "enforce_case": {
+      "default": false,
+      "title": "Enforce Case",
+      "type": "boolean"
+    },
+    "enforcement": {
+      "$ref": "#/$defs/Enforcement"
+    },
+    "entity": {
+      "const": "push_policy",
+      "default": "push_policy",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "lowering": {
+      "$ref": "#/$defs/Lowering"
+    },
+    "max_file_size_bytes": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max File Size Bytes"
+    },
+    "max_file_size_uncompressed": {
+      "default": false,
+      "title": "Max File Size Uncompressed",
+      "type": "boolean"
+    },
+    "max_path_length": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Path Length"
+    },
+    "scope": {
+      "$ref": "#/$defs/ResourceRef"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "scope",
+    "enforcement",
+    "lowering"
+  ],
+  "title": "PushPolicyIR",
+  "type": "object",
+  "x-urmp-schema-version": "1.1.0"
+}

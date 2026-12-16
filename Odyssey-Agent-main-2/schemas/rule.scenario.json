@@ -1,0 +1,235 @@
+{
+  "$defs": {
+    "JsonValue": {},
+    "Lowering": {
+      "enum": [
+        "native",
+        "emulated",
+        "kept",
+        "gap"
+      ],
+      "title": "Lowering",
+      "type": "string"
+    },
+    "ScenarioCase": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "proves": {
+          "minLength": 1,
+          "title": "Proves",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/ScenarioStep"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        }
+      },
+      "required": [
+        "name",
+        "proves",
+        "steps"
+      ],
+      "title": "ScenarioCase",
+      "type": "object"
+    },
+    "ScenarioSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity"
+        },
+        "github_feature": {
+          "minLength": 1,
+          "title": "Github Feature",
+          "type": "string"
+        },
+        "lowering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lowering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "github_feature"
+      ],
+      "title": "ScenarioSelector",
+      "type": "object"
+    },
+    "ScenarioStep": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "create_repo",
+            "delete_repo",
+            "apply_rule",
+            "put_file",
+            "create_branch",
+            "force_push",
+            "open_pr",
+            "merge_pr",
+            "read_check"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "actor": {
+          "default": "app",
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "title": "Actor",
+          "type": "string"
+        },
+        "args": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Args",
+          "type": "object"
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "propertyNames": {
+                "minLength": 1
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expect"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ScenarioStep",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:rule.scenario",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "applies_to": {
+      "$ref": "#/$defs/ScenarioSelector"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ScenarioCase"
+      },
+      "minItems": 1,
+      "title": "Cases",
+      "type": "array"
+    },
+    "id": {
+      "maxLength": 128,
+      "pattern": "^scenario:[a-z0-9]+(?:[._-][a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "needs": {
+      "default": [],
+      "items": {
+        "maxLength": 40,
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "type": "string"
+      },
+      "title": "Needs",
+      "type": "array"
+    },
+    "params": {
+      "patternProperties": {
+        "^[a-z][a-z0-9_]*$": {
+          "$ref": "#/$defs/JsonValue"
+        }
+      },
+      "title": "Params",
+      "type": "object"
+    },
+    "setup": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ScenarioStep"
+      },
+      "title": "Setup",
+      "type": "array"
+    },
+    "teardown": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ScenarioStep"
+      },
+      "title": "Teardown",
+      "type": "array"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title",
+    "applies_to",
+    "cases"
+  ],
+  "title": "RuleScenario",
+  "type": "object",
+  "x-urmp-schema-version": "1.1.0"
+}

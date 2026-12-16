@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "TargetPick": {
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "title": "Read",
+          "type": "boolean"
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "read",
+        "reason"
+      ],
+      "title": "TargetPick",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:target.read_plan",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "picks": {
+      "items": {
+        "$ref": "#/$defs/TargetPick"
+      },
+      "title": "Picks",
+      "type": "array"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary"
+    }
+  },
+  "required": [
+    "picks"
+  ],
+  "title": "TargetReadPlan",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

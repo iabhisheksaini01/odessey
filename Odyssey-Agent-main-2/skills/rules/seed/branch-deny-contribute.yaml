@@ -1,0 +1,14 @@
+# Doc 10, 11.4 seed rule: an ADO branch ACL denying contribute, as a ruleset rule restricting
+# updates. The teams allowed past it are the item's own, bound when the rule answers it.
+rule_id: rule:seed.branch-deny-contribute
+kind: mapping
+source_signature: ado.acl.branch.deny_contribute
+lowering: native
+emit:
+  proposed_ir:
+    entity: policy
+    rule: { kind: restrict_updates }
+  github_lowering:
+    ruleset_rule: update
+    level: repository
+    target: the branch in the item's scope

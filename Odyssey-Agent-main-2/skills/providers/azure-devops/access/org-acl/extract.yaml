@@ -1,0 +1,16 @@
+# The deterministic extractor (doc 10, 7.1 and 8.4): steps 1 and 2 of "How to extract" in SKILL.md.
+# The root token is org-level, so the extractor takes no input and runs once per run.
+inputs: []
+calls:
+  - id: entries
+    tool: ado.security.list_git_root_acl
+    rows: $.items
+tables:
+  subjects:
+    from: entries
+    key: $.ace_id
+    unique: true
+    principal: { kind: $.subject_kind, scope: $.subject_scope, source_id: $.subject_source_id }
+records:
+  from: entries
+  map: ado__canonical/org-acl.map.yaml

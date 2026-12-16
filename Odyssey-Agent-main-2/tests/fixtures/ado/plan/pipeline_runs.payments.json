@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/Payments/_odata/v4.0-preview/PipelineRuns",
+    "params": {
+      "$select": "PipelineRunId,StartedDate,CompletedDate",
+      "$filter": "CompletedDate ge 2026-11-09T00:00:00Z"
+    },
+    "host": "analytics.dev.azure.com"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; odata.metadata=minimal; odata.streaming=true"
+  },
+  "body": {
+    "@odata.context": "https://analytics.dev.azure.com/contoso-source/Payments/_odata/v4.0-preview/$metadata#PipelineRuns(PipelineRunId,StartedDate,CompletedDate)",
+    "value": [
+      {
+        "PipelineRunId": 2,
+        "StartedDate": "2026-12-03T07:33:10Z",
+        "CompletedDate": "2026-12-03T07:33:10Z"
+      }
+    ]
+  }
+}

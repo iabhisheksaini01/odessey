@@ -1,0 +1,55 @@
+# One item of ado.tokens.list_personal_access_tokens -> canonical personal_access_token (skill
+# azure-devops/integrations.pat). No token moves to GitHub: each is inventory its owner replaces
+# before cutover, so the lowering is gap.
+#
+# Tables: owners (principal references by authorization id).
+from: ado.tokens.list_personal_access_tokens
+to: canonical
+signature: ado.tokens.personal_access_token
+rules:
+  - id: pat#all_organizations
+    match: { $.target_accounts: { empty: true } }
+    emit: { all_organizations: true }
+    continue: true
+    tests:
+      - input: { target_accounts: [] }
+        emit: { all_organizations: true }
+      - input: { target_accounts: [account-a] }
+        matches: false
+
+  - id: pat#one_organization
+    match: { $.target_accounts: { empty: false } }
+    emit: { all_organizations: false }
+    continue: true
+    tests:
+      - input: { target_accounts: [account-a] }
+        emit: { all_organizations: false }
+      - input: { target_accounts: [] }
+        matches: false
+
+  - id: pat#token
+    emit:
+      entity: personal_access_token
+      owner: lookup('owners', $.authorization_id)
+      name: $.display_name
+      scopes: $.scopes
+      valid: $.valid
+      expires: $.valid_to
+    lowering: gap
+    tests:
+      - input:
+          authorization_id: auth-a
+          display_name: token-a
+          scopes: [vso.code]
+          valid: true
+          valid_to: "2027-01-05"
+        tables:
+          owners:
+            auth-a: { kind: identity, id: identity-a }
+        emit:
+          entity: personal_access_token
+          owner: { kind: identity, id: identity-a }
+          name: token-a
+          scopes: [vso.code]
+          valid: true
+          expires: "2027-01-05"

@@ -1,0 +1,28 @@
+# Doc 10, 11.4 seed rule: ADO's "Reserved names" push policy as a GitHub file path restriction
+# over the Windows reserved names, any case (emulated: trailing spaces and some Unicode forms
+# are not covered).
+rule_id: rule:seed.reserved-names
+kind: mapping
+source_signature: ado.policy:db2b9b4c-180d-4529-9701-01541d19f36b
+lowering: emulated
+emit:
+  proposed_ir:
+    entity: push_policy
+    block_reserved_names: true
+    blocked_paths:
+      - "**/[cC][oO][nN]"
+      - "**/[cC][oO][nN].*"
+      - "**/[pP][rR][nN]"
+      - "**/[pP][rR][nN].*"
+      - "**/[aA][uU][xX]"
+      - "**/[aA][uU][xX].*"
+      - "**/[nN][uU][lL]"
+      - "**/[nN][uU][lL].*"
+      - "**/[cC][oO][mM][1-9]"
+      - "**/[cC][oO][mM][1-9].*"
+      - "**/[lL][pP][tT][1-9]"
+      - "**/[lL][pP][tT][1-9].*"
+  github_lowering:
+    ruleset_rule: file_path_restriction
+    level: repository
+    target: repositories in the item's scope

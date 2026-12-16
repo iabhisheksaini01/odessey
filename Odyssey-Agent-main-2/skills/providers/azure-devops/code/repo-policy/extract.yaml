@@ -1,0 +1,38 @@
+# The deterministic extractor (doc 10, 7.1): steps 1 to 3 of "How to extract" in SKILL.md.
+inputs: [project]
+calls:
+  - id: policies
+    tool: ado.policy.list_configurations
+    args: { project: $.project }
+    rows: $.items
+  - id: repos
+    tool: ado.git.list_repos
+    args: { project: $.project }
+    rows: $.items
+  - id: wikis
+    tool: ado.wiki.list_wikis
+    args: { project: $.project }
+    rows: $.items
+  - id: reviewers
+    tool: ado.policy.list_reviewers
+    args: { project: $.project }
+    rows: $.items
+  - id: pipelines
+    tool: ado.build.list_definitions
+    args: { project: $.project }
+    rows: $.items
+tables:
+  repositories: { from: repos, key: $.id, unique: true }
+  wikis_by_repository: { from: wikis, key: $.repository_id }
+  identities:
+    from: reviewers
+    key: $.id
+    unique: true
+    principal: { kind: $.kind, scope: $.scope, source_id: $.source_id }
+  pipelines: { from: pipelines, key: $.id, unique: true }
+records:
+  from: policies
+  map: ado__canonical/policy.map.yaml
+  # Push policy types are the push-policy skill's; every other type, known or not, is this one's.
+  where:
+    $.type_id: { not_in: [2e26e725-8201-4edd-8bf5-978563c34a80, 001a79cf-fda1-4c4e-9e7c-bac40ee5ead8, 51c78909-e838-41a2-9496-c647091e3c61, 77ed4bd3-b063-4689-934a-175e4d0a78d7, db2b9b4c-180d-4529-9701-01541d19f36b, ec003f37-8db0-4e10-992a-a2895045752c, 90f9629b-664b-4804-a560-dd79b0c628f8] }

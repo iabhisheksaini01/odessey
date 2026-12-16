@@ -1,0 +1,376 @@
+{
+  "recommend_topology.topology_proposal": {
+    "recommended": "A",
+    "reason": "4 projects share 23 cross-project repo references, 9 shared variable groups and 2 shared agent pools; 61% of users are members of 2+ projects",
+    "evidence": [
+      "ado.graph.memberships (cross-project overlap)",
+      "pipeline resources.repositories across projects",
+      "shared service connections"
+    ],
+    "exceptions": [
+      {
+        "project": "Data",
+        "suggest": "B",
+        "reason": "separate cost center tag + restricted ACLs; confirm with security"
+      }
+    ],
+    "status": "needs_human_decision"
+  },
+  "plan_domains.domain_plan": {
+    "domains": [
+      {
+        "domain": "identity",
+        "order": 1,
+        "entities": [
+          "user",
+          "group",
+          "membership",
+          "entitlement",
+          "guest",
+          "service-account"
+        ]
+      },
+      {
+        "domain": "governance",
+        "order": 1,
+        "entities": [
+          "org-settings",
+          "org-policies",
+          "security-policies",
+          "extension",
+          "audit"
+        ]
+      },
+      {
+        "domain": "access",
+        "order": 2,
+        "entities": [
+          "security-namespace",
+          "acl"
+        ],
+        "depends_on": [
+          "identity"
+        ]
+      },
+      {
+        "domain": "project",
+        "order": 2,
+        "entities": [
+          "project",
+          "project-settings",
+          "team",
+          "team-settings",
+          "area-path",
+          "iteration"
+        ]
+      },
+      {
+        "domain": "code",
+        "order": 3,
+        "entities": [
+          "repo",
+          "repo-settings",
+          "repo-policy",
+          "repo-permission"
+        ]
+      },
+      {
+        "domain": "cicd",
+        "order": 3,
+        "entities": [
+          "pipeline",
+          "classic-release",
+          "task-group",
+          "variable-group",
+          "secure-file",
+          "service-connection",
+          "environment",
+          "check",
+          "agent-pool",
+          "deployment-group",
+          "retention"
+        ]
+      },
+      {
+        "domain": "work-tracking",
+        "order": 3,
+        "entities": [
+          "process",
+          "work-item-type",
+          "field",
+          "state",
+          "rule",
+          "work-item",
+          "query",
+          "dashboard",
+          "delivery-plan",
+          "tag"
+        ]
+      },
+      {
+        "domain": "packages",
+        "order": 3,
+        "entities": [
+          "feed",
+          "feed-view",
+          "upstream"
+        ]
+      },
+      {
+        "domain": "knowledge",
+        "order": 3,
+        "entities": [
+          "project-wiki",
+          "code-wiki"
+        ]
+      },
+      {
+        "domain": "quality",
+        "order": 3,
+        "entities": [
+          "test-plan"
+        ]
+      },
+      {
+        "domain": "integrations",
+        "order": 4,
+        "entities": [
+          "service-hook",
+          "notification-subscription",
+          "oauth-app",
+          "pat"
+        ]
+      },
+      {
+        "domain": "user-settings",
+        "order": 4,
+        "entities": [
+          "profile",
+          "preferences",
+          "pat",
+          "ssh-key",
+          "notification-settings"
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "domain": "quality",
+        "project": "Platform",
+        "reason": "Test Plans service disabled in project settings"
+      }
+    ]
+  },
+  "extract_identity.user": {
+    "entity": "user",
+    "upn": "priya@contoso.com",
+    "ado_descriptor": "aad.MDk4…",
+    "access_level": "basic",
+    "last_accessed": "2026-11-28",
+    "kind": "member",
+    "entra_object_id": "5b1c…",
+    "projects": [
+      "Payments",
+      "Checkout"
+    ],
+    "target": {
+      "emu_login": "priya_contoso",
+      "seat": true
+    },
+    "status": "native"
+  },
+  "investigate_identity.output": {
+    "upn": "build-bot@contoso.com",
+    "proposal": "service_account",
+    "evidence": [
+      "no interactive sign-in in audit log for 180d",
+      "owner of 41 PATs used from agent pool IPs",
+      "member of Project Collection Build Service Accounts"
+    ],
+    "recommended_target": "github-app:contoso-build",
+    "confidence": 0.94
+  },
+  "extract_governance.excerpt": {
+    "entity": "org-policies",
+    "readable": {
+      "oauth_third_party_access": false,
+      "ssh_auth": true,
+      "public_projects": false,
+      "cap_validation": true,
+      "external_guest_access": true
+    },
+    "unreadable": [
+      "request_access_policy",
+      "invite_users_by_admins"
+    ],
+    "unreadable_reason": "no stable public API; requires admin confirmation"
+  },
+  "compile_org_settings.mapping_proposal": {
+    "source": "ado.policy:invite_users_by_admins=false",
+    "target": "github.enterprise.emu_provisioning=idp_only",
+    "relation": "equivalent_stricter",
+    "explanation": "In EMU, no one can invite users; all accounts come from Entra via SCIM. The ADO restriction is therefore satisfied by design.",
+    "confidence": 0.97
+  },
+  "compute_effective_access.output": {
+    "user": "arjun_contoso",
+    "resource": "repo:Payments/payments-api",
+    "effective": {
+      "read": true,
+      "contribute": true,
+      "force_push": false,
+      "manage_permissions": false,
+      "bypass_policies": false
+    },
+    "sources": [
+      "[Payments]\\Contributors (allow contribute)",
+      "[Payments]\\Payments-Leads (inherit)"
+    ],
+    "target_role": "write",
+    "via": "team:payments"
+  },
+  "explain_permission_diff.output": {
+    "user": "meera_contoso",
+    "repo": "Checkout/cart-service",
+    "diff": "source: contribute | target: read",
+    "explanation": "ADO grant came from a deny-overridden inheritance on a custom group 'Checkout-Contractors'; mapping rule maps that group to read",
+    "classification": "expected",
+    "evidence": [
+      "acl token repoV2/…/cart-service",
+      "group map rule permission.map#custom_group_readonly@1"
+    ]
+  },
+  "map_process.state_proposal": {
+    "source": "ado.process:Contoso Agile / Incident / state:Triaged (category: InProgress)",
+    "proposed": {
+      "project_field": "Status",
+      "option": "Triaged",
+      "issue_state": "open",
+      "order_after": "New"
+    },
+    "lowering": "native",
+    "confidence": 0.95,
+    "status": "unverified"
+  },
+  "map_process.rule_proposal": {
+    "source": "ado.rule:Incident / when State changes to 'Resolved' → set field 'Resolved Date' = @Today",
+    "proposed": "actions-workflow:project-automation/resolved-date.yml (on projects_v2_item edited, Status=Resolved → set 'Resolved Date')",
+    "lowering": "emulated",
+    "confidence": 0.82,
+    "status": "unverified → sandbox"
+  },
+  "inventory_pats.automation_finding": {
+    "pat": "release-notes-bot (owner: build-bot@contoso.com)",
+    "scopes": [
+      "vso.code",
+      "vso.work_write"
+    ],
+    "usage_90d": {
+      "calls": 12840,
+      "source_ips": [
+        "10.40.2.17"
+      ],
+      "user_agent": "python-requests/2.31"
+    },
+    "interpretation": "Scheduled script on internal VM 10.40.2.17 that reads commits and updates work items (release notes)",
+    "breaks_after": "Track A cutover of repos it reads + Boards migration for teams it writes to",
+    "recommended_target": "GitHub App 'contoso-release-notes' with contents:read, issues:write on Payments repos",
+    "owner_action": "Update script base URL + auth (generated migration snippet attached)",
+    "confidence": 0.86
+  },
+  "generate_user_kit.output": {
+    "user": "priya@contoso.com → priya_contoso",
+    "your_access": {
+      "teams": [
+        "payments",
+        "payments/billing"
+      ],
+      "repos_write": 14,
+      "repos_admin": 1
+    },
+    "todo": [
+      {
+        "item": "Recreate 2 personal tokens",
+        "detail": "ado-cli-local (Code: Read) → fine-grained PAT: contents:read on Payments repos"
+      },
+      {
+        "item": "Update local git remotes",
+        "command": "urmp remote-fix --all"
+      },
+      {
+        "item": "SSH",
+        "detail": "Not needed: enterprise SSH CA issues your certificate at sign-in"
+      },
+      {
+        "item": "Notifications",
+        "detail": "You watched 7 repos in ADO; we've set GitHub to watch the same 7"
+      }
+    ],
+    "deadline": "before wave 2 cutover (Sun 2026-12-13 02:00 IST)"
+  },
+  "review_org_plan.output": {
+    "findings": [
+      {
+        "severity": "high",
+        "domain": "integrations",
+        "issue": "PAT 'release-notes-bot' (12.8k calls/90d) reads 9 Payments repos; no replacement confirmed; those repos are in wave 2",
+        "suggestion": "Block wave 2 cutover until GitHub App 'contoso-release-notes' is confirmed by owner"
+      },
+      {
+        "severity": "medium",
+        "domain": "governance",
+        "issue": "Commit-author email ruleset scheduled in L1 would reject 312 historical commits from ex-contractors",
+        "suggestion": "Move to L10 (governance pass 2) — already the default; plan had a manual override"
+      },
+      {
+        "severity": "low",
+        "domain": "work_tracking",
+        "issue": "17 shared queries use WIQL 'Ever' operator; no GitHub equivalent",
+        "suggestion": "Flag as gap for owning teams"
+      }
+    ]
+  },
+  "schema.org_setting_record": {
+    "id": "setting:contoso:oauth_third_party_access",
+    "domain": "governance",
+    "source": {
+      "provider": "azure-devops",
+      "key": "org-policies.oauth_third_party_access",
+      "value": false,
+      "readable": true
+    },
+    "target": {
+      "level": "enterprise",
+      "key": "oauth_app_access",
+      "value": "restricted",
+      "api": "<enterprise settings mutation>"
+    },
+    "relation": "equivalent",
+    "pass": 1,
+    "status": "applied",
+    "verified_by": "github.enterprise.get_settings"
+  },
+  "schema.identity_map_record": {
+    "id": "ident:contoso:priya@contoso.com",
+    "ado_descriptor": "aad.MDk4…",
+    "entra_object_id": "5b1c…",
+    "emu_login": "priya_contoso",
+    "kind": "member",
+    "access_level": "basic",
+    "decision": "auto",
+    "mannequins_reclaimed": 3,
+    "user_kit": {
+      "items": 4,
+      "completed": 3
+    }
+  },
+  "schema.checklist_item": {
+    "id": "check:contoso:request_access_policy",
+    "domain": "governance",
+    "reason": "unreadable via API + no GitHub equivalent",
+    "question": "Who handles access requests today, and what replaces it (IdP access package)?",
+    "owner": "platform-lead",
+    "blocking": false,
+    "answer": null
+  }
+}

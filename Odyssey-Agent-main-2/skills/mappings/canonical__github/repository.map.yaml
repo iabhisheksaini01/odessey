@@ -1,0 +1,30 @@
+# One canonical repository -> one GitHub repository (doc 10, 9.2; ADR-056). GitHub Enterprise
+# Importer creates it, so the desired repository is new and empty; the snapshot shows whether one
+# of that name already exists. A project wiki moves to the GitHub wiki, not to a repository.
+from: canonical
+to: github
+signature: canonical.$.entity
+rules:
+  - id: gh#project_wiki
+    match: { entity: repository, purpose: project_wiki }
+    lowering: gap
+    notes: ["a project wiki moves to the repository's GitHub wiki (Track C), not to a repository"]
+    tests:
+      - input: { entity: repository, purpose: project_wiki }
+        emit: {}
+
+  - id: gh#repository
+    match: { entity: repository }
+    emit:
+      name: $.name
+      project: $.project
+      archived: $.is_disabled
+      default_branch: trim_prefix($.default_branch, 'refs/heads/')
+      # GEI leaves LFS objects behind; a repository that uses LFS gets a push (ADR-070).
+      uses_lfs: $.uses_lfs
+    lowering: native
+    tests:
+      - input: { entity: repository, name: repo-a, project: project-a, is_disabled: false,
+                 default_branch: refs/heads/branch-a, uses_lfs: true }
+        emit: { name: repo-a, project: project-a, archived: false, default_branch: branch-a,
+                uses_lfs: true }

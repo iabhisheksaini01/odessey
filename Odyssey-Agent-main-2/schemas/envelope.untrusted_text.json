@@ -1,0 +1,30 @@
+{
+  "$id": "urn:urmp:schema:envelope.untrusted_text",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "origin": {
+      "pattern": "^[^\\x00-\\x1f\\x7f\\\"'`<>&]{1,200}$",
+      "title": "Origin",
+      "type": "string"
+    },
+    "untrusted_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Untrusted Text"
+    }
+  },
+  "required": [
+    "untrusted_text",
+    "origin"
+  ],
+  "title": "UntrustedText",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

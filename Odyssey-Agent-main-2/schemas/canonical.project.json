@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "ProjectServices": {
+      "additionalProperties": false,
+      "properties": {
+        "artifacts": {
+          "title": "Artifacts",
+          "type": "boolean"
+        },
+        "boards": {
+          "title": "Boards",
+          "type": "boolean"
+        },
+        "pipelines": {
+          "title": "Pipelines",
+          "type": "boolean"
+        },
+        "repos": {
+          "title": "Repos",
+          "type": "boolean"
+        },
+        "test_plans": {
+          "title": "Test Plans",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "boards",
+        "repos",
+        "pipelines",
+        "test_plans",
+        "artifacts"
+      ],
+      "title": "ProjectServices",
+      "type": "object"
+    },
+    "ProjectVisibility": {
+      "enum": [
+        "private",
+        "public"
+      ],
+      "title": "ProjectVisibility",
+      "type": "string"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.project",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "entity": {
+      "const": "project",
+      "default": "project",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "process": {
+      "minLength": 1,
+      "title": "Process",
+      "type": "string"
+    },
+    "services": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectServices"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "visibility": {
+      "$ref": "#/$defs/ProjectVisibility"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "name",
+    "visibility",
+    "process"
+  ],
+  "title": "Project",
+  "type": "object",
+  "x-urmp-schema-version": "2.0.0"
+}

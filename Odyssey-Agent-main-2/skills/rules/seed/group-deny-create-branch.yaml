@@ -1,0 +1,15 @@
+# Doc 10, 11.4 seed rule: an ADO repository ACL denying create branch, as a ruleset rule
+# restricting creation on every branch (emulated: GitHub has no deny; the teams allowed past it
+# are the item's own other writers, bound when the rule answers it).
+rule_id: rule:seed.group-deny-create-branch
+kind: mapping
+source_signature: ado.acl.repo.deny_create_branch
+lowering: emulated
+emit:
+  proposed_ir:
+    entity: policy
+    rule: { kind: restrict_creation }
+  github_lowering:
+    ruleset_rule: creation
+    level: repository
+    target: every branch of the repository

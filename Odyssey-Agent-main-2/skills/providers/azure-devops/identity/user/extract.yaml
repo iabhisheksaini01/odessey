@@ -1,0 +1,10 @@
+# The deterministic extractor (doc 10, 7.1): steps 1 and 2 of "How to extract" in SKILL.md.
+# Users are org-level, so the extractor takes no input and runs once per run.
+inputs: []
+calls:
+  - id: users
+    tool: ado.graph.list_users
+    rows: $.items
+records:
+  from: users
+  map: ado__canonical/user.map.yaml

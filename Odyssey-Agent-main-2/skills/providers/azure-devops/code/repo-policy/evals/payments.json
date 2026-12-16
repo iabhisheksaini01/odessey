@@ -1,0 +1,260 @@
+{
+  "records": [
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:1",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "1",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "required_approvals",
+        "count": 2,
+        "reset_on_push": true,
+        "reset_rejections_on_push": false,
+        "author_vote_counts": false,
+        "allow_rejections": false,
+        "exclude_last_pusher_vote": false,
+        "require_vote_on_latest_push": false,
+        "require_vote_on_each_push": false
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:2",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "2",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "resolve_threads_before_merge"
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:3",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "3",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "work_item_link"
+      },
+      "lowering": "emulated"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:4",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "4",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "path_owners",
+        "owners": [
+          {
+            "kind": "identity",
+            "id": "ent:eval:azure-devops:aad:identity:38881564-7731-5ded-b9fe-0f663957a221"
+          }
+        ],
+        "paths": [
+          "/src/Billing/*"
+        ],
+        "min_approvals": 1
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:5",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "5",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "allowed_merge_methods",
+        "methods": [
+          "squash"
+        ]
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:6",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "6",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "external_status",
+        "genre": "sonarcloud",
+        "name": "quality-gate",
+        "paths": []
+      },
+      "lowering": "emulated"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:7",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "7",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/release/1.0",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "required_approvals",
+        "count": 1,
+        "reset_on_push": false,
+        "reset_rejections_on_push": false,
+        "author_vote_counts": true,
+        "allow_rejections": false,
+        "exclude_last_pusher_vote": false,
+        "require_vote_on_latest_push": false,
+        "require_vote_on_each_push": false
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:8",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "8",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-worker",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "required_approvals",
+        "count": 1,
+        "reset_on_push": false,
+        "reset_rejections_on_push": false,
+        "author_vote_counts": false,
+        "allow_rejections": false,
+        "exclude_last_pusher_vote": false,
+        "require_vote_on_latest_push": false,
+        "require_vote_on_each_push": false
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:9",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "9",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-worker",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "advisory",
+      "rule": {
+        "kind": "resolve_threads_before_merge"
+      },
+      "lowering": "native"
+    },
+    {
+      "id": "ent:eval:azure-devops:Payments:policy:14",
+      "source": {
+        "provider": "azure-devops",
+        "ref": "14",
+        "skill": "azure-devops/code.repo-policy@0.2.0"
+      },
+      "entity": "policy",
+      "scope": {
+        "kind": "repository",
+        "project": "Payments",
+        "repository": "payments-api",
+        "ref": null
+      },
+      "ref_pattern": "refs/heads/main",
+      "enforcement": "blocking",
+      "rule": {
+        "kind": "required_check",
+        "name": "payments-api-ci",
+        "producer": "ado-pipeline",
+        "producer_ref": "ado.build:3",
+        "paths": [],
+        "run_manually": false,
+        "expires_after_minutes": 720
+      },
+      "lowering": "native"
+    }
+  ]
+}

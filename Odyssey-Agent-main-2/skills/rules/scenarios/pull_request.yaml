@@ -1,0 +1,43 @@
+# Doc 10, 11.3 and 11.4 (ADR-065, ADR-066): what a pull request rule enforces, shown on a pull
+# request into the protected branch. No review is ever given in the sandbox (the App cannot
+# review its own), so a rule that asks for one blocks the merge; a rule that allows only some
+# merge methods blocks another one. Each case runs only for a rule that enforces what it shows;
+# a merge into a branch the rule does not cover always goes through.
+id: scenario:pull_request
+version: 2
+title: A merge the rule does not allow is blocked on the protected branch; an open branch takes it
+applies_to: { github_feature: pull_request }
+setup:
+  - create_repo: {}
+  - create_branch: { branch: urmp-sandbox-open, start: $.sandbox.branch }
+  - create_branch: { branch: urmp-sandbox-change, start: $.sandbox.branch }
+  - put_file: { branch: urmp-sandbox-change, path: urmp-sandbox/change.txt, size_bytes: 16 }
+  - apply_rule: {}
+  - open_pr: { head: urmp-sandbox-change, base: $.sandbox.branch, title: urmp sandbox change }
+cases:
+  - name: unreviewed_merge_is_blocked
+    proves: A merge with no approving review into the protected branch is blocked, as the rule asks for at least one.
+    when: $.feature.required_approving_review_count
+    steps:
+      - merge_pr:
+          head: urmp-sandbox-change
+          base: $.sandbox.branch
+          method: first(first_of($.feature.allowed_merge_methods), 'merge')
+        expect: { outcome: blocked }
+  - name: disallowed_merge_method_is_blocked
+    proves: A merge by a method the rule does not allow into the protected branch is blocked.
+    when: other_than($.feature.allowed_merge_methods, 'merge', 'squash', 'rebase')
+    steps:
+      - merge_pr:
+          head: urmp-sandbox-change
+          base: $.sandbox.branch
+          method: other_than($.feature.allowed_merge_methods, 'merge', 'squash', 'rebase')
+        expect: { outcome: blocked }
+  - name: merge_into_open_branch_is_allowed
+    proves: The same change merges into a branch the rule does not cover.
+    steps:
+      - open_pr: { head: urmp-sandbox-change, base: urmp-sandbox-open, title: urmp sandbox change }
+      - merge_pr: { head: urmp-sandbox-change, base: urmp-sandbox-open }
+        expect: { outcome: merged }
+teardown:
+  - delete_repo: {}

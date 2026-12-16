@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "BoardColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "column_type": {
+          "enum": [
+            "incoming",
+            "inProgress",
+            "outgoing"
+          ],
+          "title": "Column Type",
+          "type": "string"
+        },
+        "item_limit": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Item Limit",
+          "type": "integer"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "state_mappings": {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "State Mappings",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "column_type"
+      ],
+      "title": "BoardColumn",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:canonical.board",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "columns": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/BoardColumn"
+      },
+      "title": "Columns",
+      "type": "array"
+    },
+    "entity": {
+      "const": "board",
+      "default": "board",
+      "title": "Entity",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "project": {
+      "minLength": 1,
+      "title": "Project",
+      "type": "string"
+    },
+    "rows": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Rows",
+      "type": "array"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRef"
+    },
+    "taskboard_columns": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Taskboard Columns",
+      "type": "array"
+    },
+    "team": {
+      "minLength": 1,
+      "title": "Team",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "project",
+    "team",
+    "name"
+  ],
+  "title": "Board",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

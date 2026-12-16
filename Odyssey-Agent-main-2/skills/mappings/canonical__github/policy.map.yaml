@@ -1,0 +1,434 @@
+# One canonical policy or push_policy -> one GitHub fragment (urmp_contracts.targets.github).
+# Phase 9 groups fragments into rulesets. Parameter names are GitHub's REST names; nothing here
+# has been sent to GitHub yet (ADR-025).
+#
+# Context: target.plan (free, team or enterprise); target.project_property (the custom property
+# that holds a repository's source project); target.work_item_check (the status check that
+# enforces work item links). Tables: github_handles (@handle by canonical principal id).
+from: canonical
+to: github
+signature: canonical.$.entity
+rules:
+  # ---- where the ruleset applies -----------------------------------------------------------
+  - id: gh#scope_repository
+    match: { $.scope.kind: repository }
+    emit: { level: repository, repository: $.scope.repository }
+    continue: true
+    tests:
+      - input: { scope: { kind: repository, project: project-a, repository: repo-a } }
+        emit: { level: repository, repository: repo-a }
+
+  # Org rulesets target repositories by custom property.
+  - id: gh#scope_project_org
+    match: { $.scope.kind: project }
+    when: { target.plan: enterprise }
+    emit:
+      level: org
+      conditions:
+        repository_property:
+          include: [ { name: $.context.target.project_property, property_values: [$.scope.project] } ]
+    requires: ["every repository from $.scope.project carries $.context.target.project_property"]
+    continue: true
+    tests:
+      - input: { scope: { kind: project, project: project-a } }
+        context: { target: { plan: enterprise, project_property: property-a } }
+        emit:
+          level: org
+          conditions:
+            repository_property: { include: [ { name: property-a, property_values: [project-a] } ] }
+
+  - id: gh#scope_project_repositories
+    match: { $.scope.kind: project }
+    when: { target.plan: { in: [free, team] } }
+    emit: { level: project_repositories, project: $.scope.project }
+    continue: true
+    tests:
+      - input: { scope: { kind: project, project: project-a } }
+        context: { target: { plan: team } }
+        emit: { level: project_repositories, project: project-a }
+      - input: { scope: { kind: project, project: project-a } }
+        context: { target: { plan: enterprise } }
+        matches: false
+
+  - id: gh#source_gap
+    match: { lowering: gap }
+    lowering: gap
+    notes: ["the source mapping recorded this as a gap"]
+    continue: true
+    tests:
+      - input: { lowering: gap }
+        emit: {}
+
+  # ---- enforcement -------------------------------------------------------------------------
+  - id: gh#active
+    match: { enforcement: blocking }
+    emit: { enforcement: active }
+    continue: true
+    tests:
+      - input: { enforcement: blocking }
+        emit: { enforcement: active }
+
+  - id: gh#evaluate
+    match: { enforcement: advisory }
+    when: { target.plan: enterprise }
+    emit: { enforcement: evaluate }
+    continue: true
+    tests:
+      - input: { enforcement: advisory }
+        context: { target: { plan: enterprise } }
+        emit: { enforcement: evaluate }
+
+  - id: gh#advisory_without_evaluate
+    match: { enforcement: advisory }
+    when: { target.plan: { in: [free, team] } }
+    emit: { enforcement: disabled }
+    lowering: gap
+    notes: ["advisory in ADO; GitHub's evaluate mode needs Enterprise Cloud"]
+    continue: true
+    tests:
+      - input: { enforcement: advisory }
+        context: { target: { plan: free } }
+        emit: { enforcement: disabled }
+
+  - id: gh#disabled
+    match: { enforcement: disabled }
+    emit: { enforcement: disabled }
+    continue: true
+    tests:
+      - input: { enforcement: disabled }
+        emit: { enforcement: disabled }
+
+  - id: gh#branch_ref
+    match: { entity: policy }
+    emit:
+      target: branch
+      conditions: { ref_name: { include: ["fnmatch_ref($.ref_pattern)"] } }
+    continue: true
+    tests:
+      - input: { entity: policy, ref_pattern: refs/heads/folder-a/* }
+        emit: { target: branch, conditions: { ref_name: { include: [refs/heads/folder-a/**/*] } } }
+
+  # ---- branch protection compiled from effective access (ADR-054, ADR-056) ------------------
+  # GitHub lets teams bypass a ruleset, never a person: a person maps to null and is left out.
+  - id: gh#block_force_push
+    match: { $.rule.kind: block_force_push }
+    emit:
+      rules: [ { type: non_fast_forward } ]
+      bypass_teams: "lookup('team_slugs', pluck($.rule.bypass, 'id'))"
+    lowering: native
+    tests:
+      - input: { rule: { kind: block_force_push, bypass: [ { kind: group, id: g-1 } ] } }
+        tables: { team_slugs: { g-1: project-a-leads } }
+        emit: { rules: [ { type: non_fast_forward } ], bypass_teams: [project-a-leads] }
+
+  - id: gh#restrict_creation
+    match: { $.rule.kind: restrict_creation }
+    emit:
+      rules: [ { type: creation } ]
+      bypass_teams: "lookup('team_slugs', pluck($.rule.bypass, 'id'))"
+    lowering: emulated
+    notes: ["GitHub has no deny: creation is restricted for all but the teams that may create"]
+    tests:
+      - input: { rule: { kind: restrict_creation, bypass: [ { kind: identity, id: p-1 } ] } }
+        tables: { team_slugs: {} }
+        emit: { rules: [ { type: creation } ], bypass_teams: [null] }
+
+  - id: gh#restrict_updates
+    match: { $.rule.kind: restrict_updates }
+    emit:
+      rules: [ { type: update } ]
+      bypass_teams: "lookup('team_slugs', pluck($.rule.bypass, 'id'))"
+    lowering: native
+    tests:
+      - input: { rule: { kind: restrict_updates, bypass: [] } }
+        tables: { team_slugs: {} }
+        emit: { rules: [ { type: update } ], bypass_teams: [] }
+
+  # ---- pull request rules ------------------------------------------------------------------
+  - id: gh#approvals_author_vote
+    match: { $.rule.kind: required_approvals, $.rule.author_vote_counts: true }
+    notes: ["ADO counted the author's own approval; GitHub never does, so review is stricter"]
+    continue: true
+    tests:
+      - input: { rule: { kind: required_approvals, author_vote_counts: true } }
+        emit: {}
+
+  - id: gh#approvals_allow_rejections
+    match: { $.rule.kind: required_approvals, $.rule.allow_rejections: true }
+    notes: ["ADO completed despite rejections; on GitHub a 'changes requested' review blocks"]
+    continue: true
+    tests:
+      - input: { rule: { kind: required_approvals, allow_rejections: true } }
+        emit: {}
+
+  - id: gh#approvals_reset_rejections
+    match: { $.rule.kind: required_approvals, $.rule.reset_rejections_on_push: true }
+    notes: ["ADO cleared rejections on push; GitHub keeps 'changes requested' reviews"]
+    continue: true
+    tests:
+      - input: { rule: { kind: required_approvals, reset_rejections_on_push: true } }
+        emit: {}
+
+  - id: gh#approvals_each_push
+    match: { $.rule.kind: required_approvals, $.rule.require_vote_on_each_push: true }
+    notes: ["ADO wanted an approval on every push; dismissing stale approvals is the closest"]
+    lowering: emulated
+    continue: true
+    tests:
+      - input: { rule: { kind: required_approvals, require_vote_on_each_push: true } }
+        emit: {}
+
+  - id: gh#required_approvals
+    match: { $.rule.kind: required_approvals }
+    emit:
+      rules:
+        - type: pull_request
+          parameters:
+            required_approving_review_count: $.rule.count
+            dismiss_stale_reviews_on_push: any_of($.rule.reset_on_push, $.rule.require_vote_on_each_push)
+            require_last_push_approval: any_of($.rule.exclude_last_pusher_vote, $.rule.require_vote_on_latest_push)
+    lowering: native
+    tests:
+      - input: { rule: { kind: required_approvals, count: 4, reset_on_push: true, exclude_last_pusher_vote: false } }
+        emit:
+          rules:
+            - type: pull_request
+              parameters:
+                required_approving_review_count: 4
+                dismiss_stale_reviews_on_push: true
+                require_last_push_approval: false
+
+  - id: gh#path_owners_min_approvals
+    match: { $.rule.kind: path_owners, $.rule.min_approvals: { gt: 1 } }
+    notes: ["GitHub needs one code owner approval; ADO needed $.rule.min_approvals"]
+    lowering: emulated
+    continue: true
+    tests:
+      - input: { rule: { kind: path_owners, min_approvals: 2 } }
+        emit: {}
+
+  - id: gh#path_owners
+    match: { $.rule.kind: path_owners }
+    emit:
+      codeowners_lines: glob_to_codeowners($.rule.paths, lookup('github_handles', pluck($.rule.owners, 'id')))
+      rules: [ { type: pull_request, parameters: { require_code_owner_review: true } } ]
+    requires: ["every owner has a GitHub user or team handle"]
+    lowering: native
+    tests:
+      - input: { rule: { kind: path_owners, paths: ["/dir-a/*"], owners: [ { kind: identity, id: p-1 } ] } }
+        tables: { github_handles: { p-1: "@user-a" } }
+        emit:
+          codeowners_lines: ["/dir-a/* @user-a"]
+          rules: [ { type: pull_request, parameters: { require_code_owner_review: true } } ]
+
+  - id: gh#resolve_threads
+    match: { $.rule.kind: resolve_threads_before_merge }
+    emit:
+      rules: [ { type: pull_request, parameters: { required_review_thread_resolution: true } } ]
+    lowering: native
+    tests:
+      - input: { rule: { kind: resolve_threads_before_merge } }
+        emit:
+          rules: [ { type: pull_request, parameters: { required_review_thread_resolution: true } } ]
+
+  - id: gh#work_item_link
+    match: { $.rule.kind: work_item_link }
+    emit:
+      rules:
+        - type: required_status_checks
+          parameters: { required_status_checks: [ { context: $.context.target.work_item_check } ] }
+    requires: ["the $.context.target.work_item_check check runs on the target"]
+    lowering: emulated
+    tests:
+      - input: { rule: { kind: work_item_link } }
+        context: { target: { work_item_check: check-a } }
+        emit:
+          rules:
+            - type: required_status_checks
+              parameters: { required_status_checks: [ { context: check-a } ] }
+
+  - id: gh#check_paths
+    match: { $.rule.kind: required_check, $.rule.paths: { empty: false } }
+    notes: ["GitHub cannot limit a required check to paths; the check must pass for other paths"]
+    lowering: emulated
+    continue: true
+    tests:
+      - input: { rule: { kind: required_check, paths: ["/dir-a/*"] } }
+        emit: {}
+
+  - id: gh#check_manual
+    match: { $.rule.kind: required_check, $.rule.run_manually: true }
+    notes: ["the check was queued by hand in ADO"]
+    continue: true
+    tests:
+      - input: { rule: { kind: required_check, run_manually: true } }
+        emit: {}
+
+  - id: gh#check_expiry
+    match: { $.rule.kind: required_check, $.rule.expires_after_minutes: { gt: 0 } }
+    notes: ["a passing result expired after $.rule.expires_after_minutes minutes in ADO; GitHub results do not expire"]
+    continue: true
+    tests:
+      - input: { rule: { kind: required_check, expires_after_minutes: 60 } }
+        emit: {}
+
+  - id: gh#required_check
+    match: { $.rule.kind: required_check }
+    emit:
+      rules:
+        - type: required_status_checks
+          parameters: { required_status_checks: [ { context: $.rule.name } ] }
+    requires: ["the check reports to GitHub as $.rule.name"]
+    lowering: native
+    tests:
+      - input: { rule: { kind: required_check, name: check-a } }
+        emit:
+          rules:
+            - type: required_status_checks
+              parameters: { required_status_checks: [ { context: check-a } ] }
+
+  - id: gh#external_status
+    match: { $.rule.kind: external_status }
+    requires: ["choose the GitHub check that replaces the ADO status $.rule.name"]
+    lowering: gap
+    tests:
+      - input: { rule: { kind: external_status, name: status-a } }
+        emit: {}
+
+  - id: gh#merge_semi_linear_only
+    match: { $.rule.kind: allowed_merge_methods, $.rule.methods: [semi_linear] }
+    requires: ["choose a GitHub merge method; ADO allowed only semi-linear merge"]
+    lowering: gap
+    tests:
+      - input: { rule: { kind: allowed_merge_methods, methods: [semi_linear] } }
+        emit: {}
+
+  - id: gh#merge_semi_linear
+    match: { $.rule.kind: allowed_merge_methods, $.rule.methods: { contains: semi_linear } }
+    notes: ["GitHub has no semi-linear merge; it is left out"]
+    lowering: emulated
+    continue: true
+    tests:
+      - input: { rule: { kind: allowed_merge_methods, methods: [semi_linear, squash] } }
+        emit: {}
+
+  - id: gh#allowed_merge_methods
+    match: { $.rule.kind: allowed_merge_methods }
+    emit:
+      rules:
+        - type: pull_request
+          parameters: { allowed_merge_methods: "only($.rule.methods, 'merge', 'squash', 'rebase')" }
+      repo_settings:
+        allow_merge_commit: "'merge' in $.rule.methods"
+        allow_squash_merge: "'squash' in $.rule.methods"
+        allow_rebase_merge: "'rebase' in $.rule.methods"
+    notes: ["repository merge settings apply to every branch, not only this ref"]
+    lowering: native
+    tests:
+      - input: { rule: { kind: allowed_merge_methods, methods: [semi_linear, squash] } }
+        emit:
+          rules: [ { type: pull_request, parameters: { allowed_merge_methods: [squash] } } ]
+          repo_settings: { allow_merge_commit: false, allow_squash_merge: true, allow_rebase_merge: false }
+
+  - id: gh#automatic_ai_review
+    match: { $.rule.kind: automatic_ai_review }
+    emit: { rules: [ { type: copilot_code_review } ] }
+    requires: ["Copilot code review is available to the target org"]
+    lowering: native
+    tests:
+      - input: { rule: { kind: automatic_ai_review } }
+        emit: { rules: [ { type: copilot_code_review } ] }
+
+  - id: gh#proof_of_presence
+    match: { $.rule.kind: proof_of_presence }
+    notes: ["GitHub has no proof-of-presence requirement for pull requests"]
+    lowering: gap
+    tests:
+      - input: { rule: { kind: proof_of_presence } }
+        emit: {}
+
+  # ---- push rules --------------------------------------------------------------------------
+  - id: gh#push_target
+    match: { entity: push_policy }
+    emit: { target: push }
+    continue: true
+    tests:
+      - input: { entity: push_policy }
+        emit: { target: push }
+
+  - id: gh#push_max_file_size
+    match: { entity: push_policy, $.max_file_size_bytes: { exists: true } }
+    emit:
+      rules: [ { type: max_file_size, parameters: { max_file_size: "mib($.max_file_size_bytes)" } } ]
+    continue: true
+    tests:
+      - input: { entity: push_policy, max_file_size_bytes: 5242880 }
+        emit: { rules: [ { type: max_file_size, parameters: { max_file_size: 5 } } ] }
+
+  - id: gh#push_max_path_length
+    match: { entity: push_policy, $.max_path_length: { exists: true } }
+    emit:
+      rules: [ { type: max_file_path_length, parameters: { max_file_path_length: $.max_path_length } } ]
+    continue: true
+    tests:
+      - input: { entity: push_policy, max_path_length: 200 }
+        emit: { rules: [ { type: max_file_path_length, parameters: { max_file_path_length: 200 } } ] }
+
+  - id: gh#push_blocked_paths
+    match: { entity: push_policy, $.blocked_paths: { empty: false } }
+    emit:
+      rules: [ { type: file_path_restriction, parameters: { restricted_file_paths: $.blocked_paths } } ]
+    continue: true
+    tests:
+      - input: { entity: push_policy, blocked_paths: ["*.ext"] }
+        emit: { rules: [ { type: file_path_restriction, parameters: { restricted_file_paths: ["*.ext"] } } ] }
+
+  - id: gh#push_secrets
+    match: { entity: push_policy, block_secrets: true }
+    emit: { repo_settings: { secret_scanning_push_protection: enabled } }
+    requires: ["secret scanning push protection is available for the repository"]
+    continue: true
+    tests:
+      - input: { entity: push_policy, block_secrets: true }
+        emit: { repo_settings: { secret_scanning_push_protection: enabled } }
+
+  # The next three have no deterministic GitHub rule in this pack: the Mapping Agent proposes
+  # one (doc 10, 8.2), or a person decides.
+  - id: gh#push_author_email
+    match: { entity: push_policy, $.author_email_patterns: { empty: false } }
+    notes: ["commit author email patterns need translating to a GitHub metadata rule"]
+    lowering: unmapped
+    continue: true
+    tests:
+      - input: { entity: push_policy, author_email_patterns: ["*@example.invalid"] }
+        emit: {}
+
+  # Reserved names are carried by gh#push_blocked_paths when the policy gives their patterns;
+  # without patterns there is nothing for GitHub to enforce.
+  - id: gh#push_reserved_names
+    match: { entity: push_policy, block_reserved_names: true, $.blocked_paths: { empty: true } }
+    notes: ["reserved names need a file path restriction pattern set"]
+    lowering: unmapped
+    continue: true
+    tests:
+      - input: { entity: push_policy, block_reserved_names: true }
+        emit: {}
+      - input: { entity: push_policy, block_reserved_names: true, blocked_paths: ["**/CON"] }
+        matches: false
+
+  - id: gh#push_enforce_case
+    match: { entity: push_policy, enforce_case: true }
+    notes: ["GitHub has no rule against paths that differ only in case"]
+    lowering: gap
+    continue: true
+    tests:
+      - input: { entity: push_policy, enforce_case: true }
+        emit: {}
+
+  - id: gh#push_policy
+    match: { entity: push_policy }
+    notes: ["push rulesets apply to private and internal repositories"]
+    lowering: native
+    tests:
+      - input: { entity: push_policy }
+        emit: {}

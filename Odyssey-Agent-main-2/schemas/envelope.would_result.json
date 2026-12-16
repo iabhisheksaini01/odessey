@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "FieldChange": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "proposed": {
+          "$ref": "#/$defs/JsonValue"
+        }
+      },
+      "required": [
+        "path",
+        "current",
+        "proposed"
+      ],
+      "title": "FieldChange",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "Precondition": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "minLength": 1,
+          "title": "Check",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "status": {
+          "$ref": "#/$defs/PreconditionStatus"
+        }
+      },
+      "required": [
+        "check",
+        "status"
+      ],
+      "title": "Precondition",
+      "type": "object"
+    },
+    "PreconditionStatus": {
+      "enum": [
+        "met",
+        "pending",
+        "failed"
+      ],
+      "title": "PreconditionStatus",
+      "type": "string"
+    },
+    "RequestPreview": {
+      "additionalProperties": false,
+      "properties": {
+        "body_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body Hash"
+        },
+        "method": {
+          "enum": [
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^/\\S*$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "title": "RequestPreview",
+      "type": "object"
+    },
+    "WouldAction": {
+      "enum": [
+        "create",
+        "update",
+        "delete",
+        "noop",
+        "conflict",
+        "blocked_precondition"
+      ],
+      "title": "WouldAction",
+      "type": "string"
+    }
+  },
+  "$id": "urn:urmp:schema:envelope.would_result",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "current": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current"
+    },
+    "diff": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/FieldChange"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diff"
+    },
+    "dry_run": {
+      "const": true,
+      "default": true,
+      "title": "Dry Run",
+      "type": "boolean"
+    },
+    "preconditions": {
+      "items": {
+        "$ref": "#/$defs/Precondition"
+      },
+      "title": "Preconditions",
+      "type": "array"
+    },
+    "request_preview": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RequestPreview"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "tool": {
+      "pattern": "^[a-z0-9_]+(?:\\.[a-z0-9_]+)+$",
+      "title": "Tool",
+      "type": "string"
+    },
+    "would": {
+      "$ref": "#/$defs/WouldAction"
+    }
+  },
+  "required": [
+    "tool",
+    "would"
+  ],
+  "title": "WouldResult",
+  "type": "object",
+  "x-urmp-schema-version": "1.1.0"
+}

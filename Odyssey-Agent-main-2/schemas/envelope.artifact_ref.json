@@ -1,0 +1,55 @@
+{
+  "$id": "urn:urmp:schema:envelope.artifact_ref",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "bucket": {
+      "pattern": "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+      "title": "Bucket",
+      "type": "string"
+    },
+    "key": {
+      "pattern": "^[A-Za-z0-9_=@+-][A-Za-z0-9_.=@+-]*(?:/[A-Za-z0-9_=@+-][A-Za-z0-9_.=@+-]*)*$",
+      "title": "Key",
+      "type": "string"
+    },
+    "media_type": {
+      "minLength": 1,
+      "title": "Media Type",
+      "type": "string"
+    },
+    "records": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Records"
+    },
+    "sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "bucket",
+    "key",
+    "sha256",
+    "size_bytes",
+    "media_type"
+  ],
+  "title": "ArtifactRef",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

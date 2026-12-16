@@ -1,0 +1,22 @@
+{
+  "id": "ent:contoso:ado:Payments/payments-api:access_grant:team-payments",
+  "source": {
+    "provider": "azure-devops",
+    "ref": "security/accesscontrollists/repo:payments-api",
+    "skill": "ado/access.acl@0.1.0"
+  },
+  "principal": {
+    "kind": "group",
+    "id": "ent:contoso:ado:Payments:group:payments"
+  },
+  "resource": {
+    "kind": "repository",
+    "project": "Payments",
+    "repository": "payments-api"
+  },
+  "role": "write",
+  "derived_from": [
+    "ent:contoso:ado:Payments/payments-api:access_control_entry:contributors",
+    "ent:contoso:ado:Payments/payments-api:access_control_entry:payments-leads"
+  ]
+}

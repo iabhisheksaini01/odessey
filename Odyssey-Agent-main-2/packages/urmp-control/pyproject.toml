@@ -1,0 +1,33 @@
+[project]
+name = "urmp-control"
+version = "0.1.0"
+description = "Control plane: Temporal workflows, engines, agents, LLM gateway and API."
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.44.18",
+    "fastapi>=0.120",
+    "httpx>=0.28",
+    "httpx2>=2.17",
+    "langchain-core>=1.0",
+    "langgraph>=1.0",
+    "langgraph-checkpoint-postgres>=2.0",
+    "mcp>=2.3,<3",
+    "psycopg[binary,pool]>=3.2",
+    "pydantic>=2.11",
+    "pyjwt[crypto]>=2.10",
+    "temporalio>=1.37,<2",
+    "urmp-contracts",
+    "urmp-secrets",
+    "uvicorn>=0.55",
+]
+
+[project.scripts]
+urmp-control = "urmp_control.cli:main"
+
+[tool.uv.sources]
+urmp-contracts = { workspace = true }
+urmp-secrets = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"

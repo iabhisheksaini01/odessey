@@ -1,0 +1,61 @@
+{
+  "$defs": {
+    "ToolErrorCode": {
+      "enum": [
+        "AUTHZ_DENIED",
+        "SCHEMA_INVALID",
+        "SCOPE_DENIED",
+        "RATE_LIMITED",
+        "NOT_FOUND",
+        "CONFLICT",
+        "AMBIGUOUS_WRITE",
+        "CRITICAL_PARTIAL_WRITE",
+        "PROVIDER_5XX",
+        "PROVIDER_REJECTED",
+        "PRECONDITION_FAILED",
+        "UNREADABLE",
+        "MANIFEST_MISMATCH"
+      ],
+      "title": "ToolErrorCode",
+      "type": "string"
+    }
+  },
+  "$id": "urn:urmp:schema:envelope.tool_error",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "$ref": "#/$defs/ToolErrorCode"
+    },
+    "message": {
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "retry_after_seconds": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Retry After Seconds"
+    },
+    "retryable": {
+      "default": false,
+      "title": "Retryable",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "code",
+    "message"
+  ],
+  "title": "ToolError",
+  "type": "object",
+  "x-urmp-schema-version": "1.2.0"
+}

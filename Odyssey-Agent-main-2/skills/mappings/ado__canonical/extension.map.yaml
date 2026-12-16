@@ -1,0 +1,49 @@
+# One item of ado.extensions.list_installed -> canonical extension
+# (skill azure-devops/governance.extension). ADO's flags decide built in and disabled.
+from: ado.extensions.list_installed
+to: canonical
+signature: ado.extensions.extension
+rules:
+  - id: extension#built_in
+    match: { $.flags: { contains: builtIn } }
+    emit: { built_in: true }
+    continue: true
+    tests:
+      - input: { flags: [builtIn, trusted] }
+        emit: { built_in: true }
+      - input: { flags: [] }
+        matches: false
+
+  - id: extension#disabled
+    match: { $.install_flags: { contains: disabled } }
+    emit: { disabled: true }
+    continue: true
+    tests:
+      - input: { install_flags: [disabled] }
+        emit: { disabled: true }
+      - input: { install_flags: [none] }
+        matches: false
+
+  - id: extension#extension
+    emit:
+      entity: extension
+      publisher: $.publisher_id
+      name: $.extension_id
+      display_name: $.extension_name
+      version: $.version
+      scopes: $.scopes
+    lowering: native
+    tests:
+      - input:
+          publisher_id: publisher-a
+          extension_id: extension-a
+          extension_name: Extension A
+          version: 1.2.3
+          scopes: [vso.code]
+        emit:
+          entity: extension
+          publisher: publisher-a
+          name: extension-a
+          display_name: Extension A
+          version: 1.2.3
+          scopes: [vso.code]

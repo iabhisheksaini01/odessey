@@ -1,0 +1,21 @@
+# The POC coverage list (doc 10, 3.5; ADR-028): for each entity type key of the golden inventory
+# that poc-seed/99-inventory.sh writes, the source skill entity that extracts it and the target
+# skill entity that receives it ({domain}.{name}). A key the inventory has and this file lacks
+# fails the coverage check, so new inventory keys cannot be skipped. Targets are POC decisions
+# from doc 7's domain mapping; change them here when the design changes.
+users:               { source: identity.user,              target: identity.member }
+groups:              { source: identity.group,             target: identity.team }
+teams:               { source: project.team,               target: identity.team }
+projects:            { source: project.project,            target: project.custom-property }
+extensions:          { source: governance.extension,       target: governance.app }
+repos:               { source: code.repo,                  target: code.repo }
+policies:            { source: code.repo-policy,           target: code.ruleset }
+pipelines:           { source: cicd.pipeline,              target: cicd.workflow }
+environments:        { source: cicd.environment,           target: cicd.environment }
+service_connections: { source: cicd.service-connection,    target: cicd.secret }
+variable_groups:     { source: cicd.variable-group,        target: cicd.variable }
+agent_pools:         { source: cicd.agent-pool,            target: cicd.runner-group }
+work_items:          { source: work-tracking.work-item,    target: work-tracking.issue }
+feeds:               { source: packages.feed,              target: packages.package }
+wikis:               { source: knowledge.wiki,             target: knowledge.wiki }
+service_hooks:       { source: integrations.service-hook,  target: integrations.webhook }

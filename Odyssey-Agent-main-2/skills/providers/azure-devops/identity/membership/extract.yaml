@@ -1,0 +1,22 @@
+# The deterministic extractor (doc 10, 7.1 and 8.4): steps 1 and 2 of "How to extract" in SKILL.md.
+# Memberships are org-level, so the extractor takes no input and runs once per run.
+inputs: []
+calls:
+  - id: memberships
+    tool: ado.graph.list_group_memberships
+    rows: $.items
+tables:
+  # Each pair's group and member, as the records their own skills extract.
+  groups:
+    from: memberships
+    key: $.key
+    unique: true
+    principal: { kind: $.group_kind, scope: $.group_scope, source_id: $.group_source_id }
+  members:
+    from: memberships
+    key: $.key
+    unique: true
+    principal: { kind: $.member_kind, scope: $.member_scope, source_id: $.member_source_id }
+records:
+  from: memberships
+  map: ado__canonical/membership.map.yaml

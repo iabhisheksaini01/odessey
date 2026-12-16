@@ -1,0 +1,646 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urmp:skills/azure-devops/code.repo-policy",
+  "version": "0.2.0",
+  "$defs": {
+    "AllowedMergeMethods": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "allowed_merge_methods",
+          "default": "allowed_merge_methods",
+          "title": "Kind",
+          "type": "string"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/MergeMethod"
+          },
+          "minItems": 1,
+          "title": "Methods",
+          "type": "array"
+        }
+      },
+      "required": [
+        "methods"
+      ],
+      "title": "AllowedMergeMethods",
+      "type": "object"
+    },
+    "AutomaticAIReview": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "automatic_ai_review",
+          "default": "automatic_ai_review",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "title": "AutomaticAIReview",
+      "type": "object"
+    },
+    "BlockForcePush": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "block_force_push",
+          "default": "block_force_push",
+          "title": "Kind",
+          "type": "string"
+        },
+        "bypass": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Principal"
+          },
+          "title": "Bypass",
+          "type": "array"
+        }
+      },
+      "title": "BlockForcePush",
+      "type": "object"
+    },
+    "Enforcement": {
+      "enum": [
+        "blocking",
+        "advisory",
+        "disabled"
+      ],
+      "title": "Enforcement",
+      "type": "string"
+    },
+    "ExternalStatusCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "external_status",
+          "default": "external_status",
+          "title": "Kind",
+          "type": "string"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Genre"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "paths": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ExternalStatusCheck",
+      "type": "object"
+    },
+    "Lowering": {
+      "enum": [
+        "native",
+        "emulated",
+        "kept",
+        "gap"
+      ],
+      "title": "Lowering",
+      "type": "string"
+    },
+    "MergeMethod": {
+      "enum": [
+        "merge",
+        "squash",
+        "rebase",
+        "semi_linear"
+      ],
+      "title": "MergeMethod",
+      "type": "string"
+    },
+    "PathOwners": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "path_owners",
+          "default": "path_owners",
+          "title": "Kind",
+          "type": "string"
+        },
+        "owners": {
+          "items": {
+            "$ref": "#/$defs/Principal"
+          },
+          "minItems": 1,
+          "title": "Owners",
+          "type": "array"
+        },
+        "paths": {
+          "default": [
+            "*"
+          ],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Paths",
+          "type": "array"
+        },
+        "min_approvals": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Approvals",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "owners"
+      ],
+      "title": "PathOwners",
+      "type": "object"
+    },
+    "PolicyIR": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceRef"
+        },
+        "entity": {
+          "const": "policy",
+          "default": "policy",
+          "title": "Entity",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ResourceRef"
+        },
+        "ref_pattern": {
+          "anyOf": [
+            {
+              "pattern": "^refs/(heads|tags)/\\S+$",
+              "type": "string"
+            },
+            {
+              "const": "~default_branch",
+              "type": "string"
+            }
+          ],
+          "title": "Ref Pattern"
+        },
+        "enforcement": {
+          "$ref": "#/$defs/Enforcement"
+        },
+        "rule": {
+          "discriminator": {
+            "mapping": {
+              "allowed_merge_methods": "#/$defs/AllowedMergeMethods",
+              "automatic_ai_review": "#/$defs/AutomaticAIReview",
+              "block_force_push": "#/$defs/BlockForcePush",
+              "external_status": "#/$defs/ExternalStatusCheck",
+              "path_owners": "#/$defs/PathOwners",
+              "proof_of_presence": "#/$defs/ProofOfPresence",
+              "required_approvals": "#/$defs/RequiredApprovals",
+              "required_check": "#/$defs/RequiredCheck",
+              "resolve_threads_before_merge": "#/$defs/ResolveThreadsBeforeMerge",
+              "restrict_creation": "#/$defs/RestrictCreation",
+              "restrict_updates": "#/$defs/RestrictUpdates",
+              "unmapped": "#/$defs/UnmappedRule",
+              "work_item_link": "#/$defs/WorkItemLinkRequired"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RequiredApprovals"
+            },
+            {
+              "$ref": "#/$defs/RequiredCheck"
+            },
+            {
+              "$ref": "#/$defs/ExternalStatusCheck"
+            },
+            {
+              "$ref": "#/$defs/WorkItemLinkRequired"
+            },
+            {
+              "$ref": "#/$defs/AllowedMergeMethods"
+            },
+            {
+              "$ref": "#/$defs/AutomaticAIReview"
+            },
+            {
+              "$ref": "#/$defs/ProofOfPresence"
+            },
+            {
+              "$ref": "#/$defs/ResolveThreadsBeforeMerge"
+            },
+            {
+              "$ref": "#/$defs/PathOwners"
+            },
+            {
+              "$ref": "#/$defs/RestrictUpdates"
+            },
+            {
+              "$ref": "#/$defs/RestrictCreation"
+            },
+            {
+              "$ref": "#/$defs/BlockForcePush"
+            },
+            {
+              "$ref": "#/$defs/UnmappedRule"
+            }
+          ],
+          "title": "Rule"
+        },
+        "lowering": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lowering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "scope",
+        "ref_pattern",
+        "enforcement",
+        "rule"
+      ],
+      "title": "PolicyIR",
+      "type": "object"
+    },
+    "Principal": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "identity",
+            "group"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^ent:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+(?:/(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)*):([a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*):((?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+)$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "title": "Principal",
+      "type": "object"
+    },
+    "ProofOfPresence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "proof_of_presence",
+          "default": "proof_of_presence",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "title": "ProofOfPresence",
+      "type": "object"
+    },
+    "RequiredApprovals": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "required_approvals",
+          "default": "required_approvals",
+          "title": "Kind",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "reset_on_push": {
+          "default": false,
+          "title": "Reset On Push",
+          "type": "boolean"
+        },
+        "reset_rejections_on_push": {
+          "default": false,
+          "title": "Reset Rejections On Push",
+          "type": "boolean"
+        },
+        "author_vote_counts": {
+          "default": false,
+          "title": "Author Vote Counts",
+          "type": "boolean"
+        },
+        "allow_rejections": {
+          "default": false,
+          "title": "Allow Rejections",
+          "type": "boolean"
+        },
+        "exclude_last_pusher_vote": {
+          "default": false,
+          "title": "Exclude Last Pusher Vote",
+          "type": "boolean"
+        },
+        "require_vote_on_latest_push": {
+          "default": false,
+          "title": "Require Vote On Latest Push",
+          "type": "boolean"
+        },
+        "require_vote_on_each_push": {
+          "default": false,
+          "title": "Require Vote On Each Push",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "title": "RequiredApprovals",
+      "type": "object"
+    },
+    "RequiredCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "required_check",
+          "default": "required_check",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "producer": {
+          "minLength": 1,
+          "title": "Producer",
+          "type": "string"
+        },
+        "producer_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Producer Ref"
+        },
+        "paths": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Paths",
+          "type": "array"
+        },
+        "run_manually": {
+          "default": false,
+          "title": "Run Manually",
+          "type": "boolean"
+        },
+        "expires_after_minutes": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Expires After Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "producer"
+      ],
+      "title": "RequiredCheck",
+      "type": "object"
+    },
+    "ResolveThreadsBeforeMerge": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "resolve_threads_before_merge",
+          "default": "resolve_threads_before_merge",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "title": "ResolveThreadsBeforeMerge",
+      "type": "object"
+    },
+    "ResourceKind": {
+      "enum": [
+        "org",
+        "project",
+        "repository",
+        "branch"
+      ],
+      "title": "ResourceKind",
+      "type": "string"
+    },
+    "ResourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repository"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "pattern": "^refs/(heads|tags)/\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ResourceRef",
+      "type": "object"
+    },
+    "RestrictCreation": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "restrict_creation",
+          "default": "restrict_creation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "bypass": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Principal"
+          },
+          "title": "Bypass",
+          "type": "array"
+        }
+      },
+      "title": "RestrictCreation",
+      "type": "object"
+    },
+    "RestrictUpdates": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "restrict_updates",
+          "default": "restrict_updates",
+          "title": "Kind",
+          "type": "string"
+        },
+        "bypass": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Principal"
+          },
+          "title": "Bypass",
+          "type": "array"
+        }
+      },
+      "title": "RestrictUpdates",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Provider",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "skill": {
+          "pattern": "^[a-z0-9-]+/[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*@\\d+\\.\\d+\\.\\d+$",
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "ref",
+        "skill"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "UnmappedRule": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "unmapped",
+          "default": "unmapped",
+          "title": "Kind",
+          "type": "string"
+        },
+        "source_signature": {
+          "minLength": 1,
+          "title": "Source Signature",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_signature"
+      ],
+      "title": "UnmappedRule",
+      "type": "object"
+    },
+    "WorkItemLinkRequired": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "work_item_link",
+          "default": "work_item_link",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "title": "WorkItemLinkRequired",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "records": {
+      "items": {
+        "$ref": "#/$defs/PolicyIR"
+      },
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "records"
+  ],
+  "title": "SkillOutput[PolicyIR]",
+  "type": "object"
+}

@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "ProjectException": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "minLength": 1,
+          "title": "Project",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "suggest": {
+          "enum": [
+            "exclude",
+            "own_org"
+          ],
+          "title": "Suggest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "suggest",
+        "reason"
+      ],
+      "title": "ProjectException",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:topology.proposal",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "items": {
+        "maxLength": 200,
+        "pattern": "^ledger:[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "exceptions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProjectException"
+      },
+      "title": "Exceptions",
+      "type": "array"
+    },
+    "reason": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "recommended": {
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ],
+      "title": "Recommended",
+      "type": "string"
+    },
+    "status": {
+      "const": "needs_human_decision",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "recommended",
+    "reason",
+    "evidence",
+    "status"
+  ],
+  "title": "TopologyProposal",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

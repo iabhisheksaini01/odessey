@@ -1,0 +1,94 @@
+{
+  "$defs": {
+    "ApiArea": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/ApiGroup"
+            }
+          },
+          "title": "Groups",
+          "type": "object"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "groups"
+      ],
+      "title": "ApiArea",
+      "type": "object"
+    },
+    "ApiGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "operations": {
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Operations",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "operations"
+      ],
+      "title": "ApiGroup",
+      "type": "object"
+    }
+  },
+  "$id": "urn:urmp:schema:skill.api_snapshot",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "minLength": 1,
+      "title": "Api Version",
+      "type": "string"
+    },
+    "areas": {
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z0-9]+(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/ApiArea"
+        }
+      },
+      "title": "Areas",
+      "type": "object"
+    },
+    "provider": {
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Provider",
+      "type": "string"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "provider",
+    "api_version",
+    "source",
+    "areas"
+  ],
+  "title": "ApiSnapshot",
+  "type": "object",
+  "x-urmp-schema-version": "1.0.0"
+}

@@ -1,0 +1,68 @@
+# One item of ado.git.list_repos -> canonical repository (skill azure-devops/code.repo).
+# Tables: wikis_by_repository groups ado.wiki.list_wikis items by repository_id;
+# lfs_by_repository holds ado.git.list_lfs_usage's answer per repository.
+from: ado.git.list_repos
+to: canonical
+signature: ado.git.repository
+join:
+  wikis: { table: wikis_by_repository, key: $.id, optional: true }
+  lfs: { table: lfs_by_repository, key: $.id, optional: true }
+rules:
+  # ADO's wiki list, not the name, says which hidden repository backs a project wiki.
+  - id: repo#project_wiki
+    match:
+      $.wikis: { contains: { type: projectWiki } }
+    emit: { purpose: project_wiki }
+    continue: true
+    tests:
+      - input: { wikis: [ { type: projectWiki } ] }
+        emit: { purpose: project_wiki }
+      - input: { wikis: [ { type: codeWiki } ] }
+        matches: false
+      - input: { wikis: null }
+        matches: false
+
+  # A code wiki publishes a folder of an ordinary repository; the folder moves with the repo.
+  - id: repo#code_wiki
+    match:
+      $.wikis: { contains: { type: codeWiki } }
+    notes: ["a code wiki is published from this repository"]
+    continue: true
+    tests:
+      - input: { wikis: [ { type: codeWiki }, { type: codeWiki } ] }
+        emit: {}
+
+  - id: repo#repository
+    emit:
+      entity: repository
+      name: $.name
+      project: $.project_name
+      default_branch: $.default_branch
+      is_disabled: $.is_disabled
+      size_bytes: $.size
+      # A disabled repository cannot be read, so it may use LFS: its push finds out (ADR-070).
+      uses_lfs: any_of($.lfs.uses_lfs, $.is_disabled)
+    lowering: native
+    tests:
+      - input:
+          name: repo-a
+          project_name: project-a
+          default_branch: refs/heads/trunk
+          is_disabled: false
+          size: 2048
+        emit:
+          entity: repository
+          name: repo-a
+          project: project-a
+          default_branch: refs/heads/trunk
+          is_disabled: false
+          size_bytes: 2048
+          uses_lfs: false
+      # An empty repository has no default branch; the key is left out.
+      - input: { name: repo-b, project_name: project-a, default_branch: null, is_disabled: true, size: 0 }
+        emit: { entity: repository, name: repo-b, project: project-a, is_disabled: true, size_bytes: 0,
+                uses_lfs: true }
+      - input: { name: repo-c, project_name: project-a, default_branch: refs/heads/branch-c,
+                 is_disabled: false, size: 10, lfs: { uses_lfs: true } }
+        emit: { entity: repository, name: repo-c, project: project-a,
+                default_branch: refs/heads/branch-c, is_disabled: false, size_bytes: 10, uses_lfs: true }
